@@ -154,7 +154,7 @@
 
     .signboard.down {
       transform: translateY(108%);
-      transition: transform 0.7s ease-in-out;
+      transition: transform 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     }
 
     /* 引っ込む前の揺れ演出（見逃し防止の合図） */
@@ -383,6 +383,50 @@
     .row-unlock-mega .row-unlock-title {
       animation: unlockTextBoom 4.2s cubic-bezier(0.18, 0.9, 0.32, 1.2) forwards, unlockMegaPulse 0.6s ease-in-out infinite;
     }
+
+    /* 段解放時の回転サンバースト（光の筋） */
+    @keyframes sunburstSpin {
+      0% { transform: translate(-50%, -50%) rotate(0deg) scale(0.6); opacity: 0; }
+      15% { opacity: 0.9; transform: translate(-50%, -50%) rotate(30deg) scale(1.1); }
+      85% { opacity: 0.85; transform: translate(-50%, -50%) rotate(220deg) scale(1.15); }
+      100% { transform: translate(-50%, -50%) rotate(280deg) scale(1.3); opacity: 0; }
+    }
+    .row-unlock-sunburst {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 180vmax;
+      height: 180vmax;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(251, 191, 36, 0.38) 0deg 12deg,
+        rgba(251, 191, 36, 0) 12deg 24deg
+      );
+      pointer-events: none;
+      animation: sunburstSpin 4.2s ease-out forwards;
+    }
+    .row-unlock-mega .row-unlock-sunburst {
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(244, 114, 182, 0.45) 0deg 10deg,
+        rgba(56, 189, 248, 0.35) 10deg 20deg,
+        rgba(251, 191, 36, 0) 20deg 30deg
+      );
+    }
+
+    @keyframes unlockFlashBang {
+      0% { opacity: 0; }
+      10% { opacity: 0.95; }
+      35% { opacity: 0.15; }
+      100% { opacity: 0; }
+    }
+    .row-unlock-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(251,191,36,0.5) 45%, transparent 75%);
+      pointer-events: none;
+      animation: unlockFlashBang 1.1s ease-out forwards;
+    }
   </style>
 </head>
 <body class="flex flex-col items-center py-3 px-2 sm:px-4">
@@ -390,12 +434,14 @@
   <!-- 画面いっぱいの段解放演出オーバーレイ -->
   <div id="rowUnlockOverlay" class="hidden fixed inset-0 z-[70] pointer-events-none flex flex-col items-center justify-center p-4 overflow-hidden">
     <div id="rowUnlockBg" class="absolute inset-0"></div>
+    <div class="row-unlock-sunburst"></div>
+    <div class="row-unlock-flash"></div>
     <div class="relative z-10 text-center flex flex-col items-center">
       <div id="rowUnlockKicker" class="text-sm sm:text-base font-black tracking-[0.25em] text-amber-300 uppercase mb-2 drop-shadow-lg"></div>
       <div id="rowUnlockTitle" class="row-unlock-title text-6xl sm:text-7xl font-black tracking-wider text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)]">
         上段解放！
       </div>
-      <div id="rowUnlockSub" class="mt-4 inline-flex items-center gap-2 bg-black/55 border border-white/30 backdrop-blur-sm text-white text-sm sm:text-base font-black px-5 py-1.5 rounded-full shadow-xl">
+      <div id="rowUnlockSub" class="hidden mt-4 inline-flex items-center gap-2 bg-black/55 border border-white/30 backdrop-blur-sm text-white text-sm sm:text-base font-black px-5 py-1.5 rounded-full shadow-xl">
       </div>
     </div>
   </div>
@@ -641,7 +687,6 @@
           items.sort((a, b) => b.score - a.score);
           window.updateOnlineRankingList?.(items.slice(0, 10));
         }, (err) => {
-          // 権限エラー時はローカルランキングに静かにフォールバック
           if (rankingUnsub) {
             rankingUnsub();
             rankingUnsub = null;
@@ -692,141 +737,77 @@
     const STORAGE_BEST_KEY = 'syucho_whack_best_score_v1';
     const STORAGE_RANKING_KEY = 'syucho_whack_ranking_v1';
 
-    // 草の装飾位置（スロット番号 -> CSSスタイル）
-    const GRASS_SLOTS = new Map([
-      [0, 'left: 10px;'],
-      [2, 'right: 10px;'],
-      [3, 'left: 14px;'],
-      [5, 'right: 14px;'],
-      [9, 'left: 12px;'],
-      [11, 'right: 12px;'],
-      [12, 'left: 16px;'],
-      [14, 'right: 16px;']
-    ]);
+    let onlineRankingCache = null;
+    window.updateOnlineRankingList = (items) => {
+      onlineRankingCache = Array.isArray(items) ? items : [];
+      if (typeof renderRanking === 'function') renderRanking();
+    };
 
-    // レベルに応じた有効な穴インデックス
-    // Lv.1〜5: 中央3×3（2〜4段目: index 3〜11）
-    // Lv.6〜10: 上段解放 3×4（1〜4段目: index 0〜11）
-    // Lv.11〜: 下段解放 3×5（1〜5段目: index 0〜14）
-    function getActiveIndicesForLevel(lvl) {
-      if (lvl >= 11) return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
-      if (lvl >= 6) return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-      return [3, 4, 5, 6, 7, 8, 9, 10, 11];
-    }
-
-    // ==========================================
-    // レベルごとの最大同時出現数・滞在時間（厳密適用）
-    // ==========================================
-    function getMaxConcurrent(lvl) {
-      if (lvl >= 26) return 15;
-      if (lvl >= 21) return 12;
-      if (lvl >= 16) return 10;
-      if (lvl >= 11) return 8;
-      if (lvl >= 6) return 6;
-      return 4;
-    }
-
-    function getStayDuration(lvl) {
-      // Lv.1は3600ms。帯(tier)が上がるごとに+800ms、帯の中で1レベルごとに-200ms
-      // → Lv.10(3600ms)=Lv.1(3600ms)、Lv.15(4400ms)=Lv.6(4400ms)... となる
-      const tier = Math.floor((lvl - 1) / 5);
-      const stepInTier = (lvl - 1) % 5; // 0〜4
-      return Math.max(1600, BASE_STAY_DURATION + tier * 800 - stepInTier * 200);
-    }
-
-    function getDifficultyForLevel(lvl) {
-      return {
-        maxConcurrent: getMaxConcurrent(lvl),
-        stayDuration: getStayDuration(lvl)
-      };
-    }
-
-    // ボイスセリフのバリエーション
-    const CORRECT_VOICES = [
-      'ナイス！',
-      'そのちょうし！',
-      'よくみつけたね！',
-      'しゅうちゅうりょくばつぐん！',
-      'バッチリ！しゅうちょうだ！',
-      'すごい！ちゃんとみえてる！',
-      'やったね！せいかい！',
-      'いいかんじ！',
-      'さすが！はやいね！',
-      'みのがさなかったね！',
-      'かんぺき！',
-      '目がいいね！',
-      'どんどんいこう！'
-    ];
-    const WRONG_VOICES = [
-      'それはしゅうちゅうだ！',
-      'ざんねん、ちがうよ！',
-      'よくみてね！',
-      'ひっかかったね！',
-      'おしい！しゅうちょうじゃないよ！',
-      'あわてないでよくみて！'
-    ];
-    const MISS_VOICES = [
-      'みのがした！',
-      'しゅうちょうがにげちゃった！',
-      'いまのがしゅうちょうだったのに！'
-    ];
-
-    function pickRandom(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
-    }
-
-    // ゲーム状態
     const state = {
       isPlaying: false,
-      isPaused: false, // 列拡張演出中の一時停止フラグ
+      isPaused: false,
+      isMuted: false,
       score: 0,
+      bestScore: 0,
+      level: 1,
       combo: 0,
-      levelFound: 0,   // 現レベルで見つけた数（5個でレベルアップ）
-      levelCombo: 0,   // 現レベルの連続コンボ数（3コンボでレベルアップ）
+      levelCombo: 0,
+      levelFound: 0,
       maxCombo: 0,
       lives: INITIAL_LIVES,
-      level: 1,
-      bestScore: 0,
-      activeIndices: getActiveIndicesForLevel(1),
       maxConcurrent: 4,
-      stayDuration: BASE_STAY_DURATION,
-      isMuted: false,
+      stayDuration: 5200,
+      activeIndices: [3, 4, 5, 6, 7, 8, 9, 10, 11],
       holes: [],
+      localRanking: [],
       spawnTimer: null,
       tutorialTimers: []
     };
 
-    // DOM参照
-    const playfieldEl = document.getElementById('playfield');
-    const holesGridEl = document.getElementById('holesGrid');
+    // DOM要素
+    const playfield = document.getElementById('playfield');
+    const holesGrid = document.getElementById('holesGrid');
     const scoreEl = document.getElementById('scoreEl');
     const levelEl = document.getElementById('levelEl');
     const comboEl = document.getElementById('comboEl');
     const bestScoreEl = document.getElementById('bestScoreEl');
     const livesEl = document.getElementById('livesEl');
-    const statusPillText = document.getElementById('statusPillText');
     const statusDot = document.getElementById('statusDot');
+    const statusPillText = document.getElementById('statusPillText');
+
+    const startBtn = document.getElementById('startBtn');
+    const retryBtn = document.getElementById('retryBtn');
+    const clearRetryBtn = document.getElementById('clearRetryBtn');
+    const backToTitleBtn = document.getElementById('backToTitleBtn');
+    const openRankingFromGameOverBtn = document.getElementById('openRankingFromGameOverBtn');
     const muteBtn = document.getElementById('muteBtn');
     const muteIcon = document.getElementById('muteIcon');
     const muteLabel = document.getElementById('muteLabel');
-    const tutorialCard = document.getElementById('tutorialCard');
-    const tutorialStepBadge = document.getElementById('tutorialStepBadge');
-    const tutorialText = document.getElementById('tutorialText');
-    const tutorialGameOverOverlay = document.getElementById('tutorialGameOverOverlay');
-    const tutorialBottomBox = document.getElementById('tutorialBottomBox');
-    const startBtn = document.getElementById('startBtn');
-    const retryBtn = document.getElementById('retryBtn');
-    const backToTitleBtn = document.getElementById('backToTitleBtn');
-    const openRankingFromGameOverBtn = document.getElementById('openRankingFromGameOverBtn');
+
+    const rankingToggleBtn = document.getElementById('rankingToggleBtn');
+    const rankingListWrap = document.getElementById('rankingListWrap');
+    const rankingList = document.getElementById('rankingList');
+    const rankingArrow = document.getElementById('rankingArrow');
+    const rankingModeBadge = document.getElementById('rankingModeBadge');
+
     const gameOverScreen = document.getElementById('gameOverScreen');
-    const newRecordBadge = document.getElementById('newRecordBadge');
     const finalScoreEl = document.getElementById('finalScore');
     const finalLevelEl = document.getElementById('finalLevel');
+    const newRecordBadge = document.getElementById('newRecordBadge');
+
     const gameClearScreen = document.getElementById('gameClearScreen');
-    const clearNewRecordBadge = document.getElementById('clearNewRecordBadge');
     const clearFinalScoreEl = document.getElementById('clearFinalScore');
     const clearFinalComboEl = document.getElementById('clearFinalCombo');
-    const clearRetryBtn = document.getElementById('clearRetryBtn');
+    const clearNewRecordBadge = document.getElementById('clearNewRecordBadge');
+
+    const tutorialTopBox = document.getElementById('tutorialTopBox');
+    const tutorialBottomBox = document.getElementById('tutorialBottomBox');
+    const tutorialStepBadge = document.getElementById('tutorialStepBadge');
+    const tutorialText = document.getElementById('tutorialText');
+    const tutorialCard = document.getElementById('tutorialCard');
+    const tutorialGameOverOverlay = document.getElementById('tutorialGameOverOverlay');
+    const tapForVoiceHint = document.getElementById('tapForVoiceHint');
+
     const levelUpBanner = document.getElementById('levelUpBanner');
     const levelUpSub = document.getElementById('levelUpSub');
     const rowUnlockOverlay = document.getElementById('rowUnlockOverlay');
@@ -834,236 +815,24 @@
     const rowUnlockKicker = document.getElementById('rowUnlockKicker');
     const rowUnlockTitle = document.getElementById('rowUnlockTitle');
     const rowUnlockSub = document.getElementById('rowUnlockSub');
-    const rankingToggleBtn = document.getElementById('rankingToggleBtn');
-    const rankingListWrap = document.getElementById('rankingListWrap');
-    const rankingListEl = document.getElementById('rankingList');
-    const rankingArrow = document.getElementById('rankingArrow');
-    const rankingModeBadge = document.getElementById('rankingModeBadge');
-    // ==========================================
-    // オーディオ・BGM・音声合成
-    // ==========================================
-    let audioCtx = null;
-    let bgmTimer = null;
-    let bgmStep = 0;
-    let tutorialBgmTimer = null;
-    let tutorialBgmStep = 0;
-    let tutorialAudioUnlocked = true; // デフォルトで有効にし、初回タップ時にも確実にresumeする
-    let onlineRankingCache = [];
 
-    window.updateOnlineRankingList = (items) => {
-      onlineRankingCache = Array.isArray(items) ? items : [];
-      renderRanking();
-    };
-
-    function initAudio() {
-      try {
-        if (!audioCtx) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (AudioContextClass) {
-            audioCtx = new AudioContextClass();
-          }
-        }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
-        }
-      } catch (e) {}
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
     }
 
-    function playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.12, endFreq = null) {
-      if (state.isMuted) return;
-      try {
-        initAudio();
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        if (endFreq !== null) {
-          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), audioCtx.currentTime + duration);
-        }
-        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
+    function getActiveIndicesForLevel(lv) {
+      if (lv >= 11) return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+      if (lv >= 6) return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      return [3, 4, 5, 6, 7, 8, 9, 10, 11];
     }
 
-    function playHitSound() {
-      playTone(220, 'triangle', 0.08, 0.16, 90);
-    }
-
-    function playCorrectSound() {
-      playTone(587.33, 'sine', 0.1, 0.14);
-      setTimeout(() => playTone(880, 'sine', 0.16, 0.14), 70);
-    }
-
-    function playWrongSound() {
-      playTone(180, 'sawtooth', 0.18, 0.12, 110);
-    }
-
-    function playMissSound() {
-      playTone(300, 'triangle', 0.22, 0.12, 140);
-    }
-
-    function playLevelUpSound() {
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-        setTimeout(() => playTone(f, 'triangle', 0.18, 0.13), i * 85);
-      });
-    }
-
-    function playGameOverSound() {
-      [392, 349.23, 329.63, 261.63].forEach((f, i) => {
-        setTimeout(() => playTone(f, 'triangle', 0.24, 0.12), i * 140);
-      });
-    }
-
-    function playClearSound() {
-      [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => {
-        setTimeout(() => playTone(f, 'triangle', 0.22, 0.15), i * 110);
-      });
-    }
-
-    function playRowUnlockSound(isMega = false) {
-      if (isMega) {
-        // 下段解放：重厚な上昇アルペジオ＋煌めくベル和音
-        [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-          setTimeout(() => playTone(f, 'triangle', 0.34, 0.16), i * 80);
-        });
-        setTimeout(() => {
-          [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
-            setTimeout(() => playTone(f, 'sine', 0.65, 0.14), i * 45);
-          });
-        }, 680);
-        setTimeout(() => {
-          [1046.5, 1567.98, 2093.0].forEach((f) => {
-            playTone(f, 'sine', 0.9, 0.11);
-          });
-        }, 1080);
-      } else {
-        // 上段解放：爽やかな上昇ファンファーレ＋輝きのある和音
-        [392.0, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => {
-          setTimeout(() => playTone(f, 'triangle', 0.28, 0.15), i * 85);
-        });
-        setTimeout(() => {
-          [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => {
-            setTimeout(() => playTone(f, 'sine', 0.55, 0.12), i * 50);
-          });
-        }, 480);
-      }
-    }
-
-    function triggerRowUnlockFullScreen(isMega) {
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2;
-
-      rowUnlockOverlay.classList.remove('hidden', 'row-unlock-overlay', 'row-unlock-mega');
-      if (isMega) {
-        rowUnlockBg.className = 'absolute inset-0 bg-gradient-to-br from-fuchsia-600/80 via-amber-500/75 to-sky-500/80 backdrop-blur-[3px]';
-        rowUnlockKicker.textContent = '★ SUPER UNLOCK ★';
-        rowUnlockKicker.className = 'text-base sm:text-lg font-black tracking-[0.28em] text-yellow-200 uppercase mb-2 drop-shadow-lg';
-        rowUnlockTitle.textContent = '下段解放！';
-        rowUnlockTitle.className = 'row-unlock-title text-6xl sm:text-8xl font-black tracking-wider bg-gradient-to-b from-yellow-200 via-white to-pink-200 bg-clip-text text-transparent';
-        rowUnlockSub.textContent = '全15穴フルオープン！';
-        rowUnlockOverlay.classList.add('row-unlock-mega');
-        triggerShake();
-        setTimeout(triggerShake, 420);
-        setTimeout(triggerShake, 850);
-        // 大量の紙吹雪を複数回バースト
-        spawnConfetti(cx, cy, 48);
-        setTimeout(() => spawnConfetti(cx - 120, cy - 80, 32), 250);
-        setTimeout(() => spawnConfetti(cx + 120, cy - 80, 32), 450);
-        setTimeout(() => spawnConfetti(cx, cy + 90, 40), 700);
-      } else {
-        rowUnlockBg.className = 'absolute inset-0 bg-gradient-to-b from-amber-600/65 via-orange-500/55 to-amber-700/65 backdrop-blur-[2px]';
-        rowUnlockKicker.textContent = 'NEW STAGE';
-        rowUnlockKicker.className = 'text-sm sm:text-base font-black tracking-[0.25em] text-amber-200 uppercase mb-2 drop-shadow-lg';
-        rowUnlockTitle.textContent = '上段解放！';
-        rowUnlockTitle.className = 'row-unlock-title text-6xl sm:text-7xl font-black tracking-wider text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)]';
-        rowUnlockSub.textContent = '穴が12個に拡大！';
-        triggerShake();
-        spawnConfetti(cx, cy, 28);
-        setTimeout(() => spawnConfetti(cx, cy - 40, 20), 300);
-      }
-
-      void rowUnlockOverlay.offsetWidth;
-      rowUnlockOverlay.classList.add('row-unlock-overlay');
-      playRowUnlockSound(isMega);
-
-      setTimeout(() => {
-        rowUnlockOverlay.classList.add('hidden');
-        rowUnlockOverlay.classList.remove('row-unlock-overlay', 'row-unlock-mega');
-      }, 4200);
-    }
-
-    function speak(text, pitch = 1.0, rate = 1.0) {
-      if (state.isMuted || !('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const uttr = new SpeechSynthesisUtterance(text);
-        uttr.lang = 'ja-JP';
-        uttr.pitch = pitch;
-        uttr.rate = rate;
-        uttr.volume = 0.38;
-        window.speechSynthesis.speak(uttr);
-      } catch (e) {}
-    }
-
-    const BGM_MELODY = [261.63, 329.63, 392.0, 329.63, 440.0, 392.0, 349.23, 329.63];
-
-    function getBgmInterval(lvl) {
-      const tier = Math.floor((lvl - 1) / 5);
-      return Math.max(135, 280 - tier * 24);
-    }
-
-    function tickBgm() {
-      if (!state.isPlaying) return;
-      if (!state.isMuted) {
-        const freq = BGM_MELODY[bgmStep % BGM_MELODY.length];
-        playTone(freq, 'triangle', 0.16, 0.09);
-      }
-      bgmStep += 1;
-      bgmTimer = setTimeout(tickBgm, getBgmInterval(state.level));
-    }
-
-    function startBgm() {
-      stopBgm();
-      bgmStep = 0;
-      bgmTimer = setTimeout(tickBgm, getBgmInterval(state.level));
-    }
-
-    function stopBgm() {
-      if (bgmTimer) {
-        clearTimeout(bgmTimer);
-        bgmTimer = null;
-      }
-    }
-
-    // チュートリアル用のやさしいBGMループ（プレイ中BGMと排他制御）
-    const TUTORIAL_BGM_MELODY = [261.63, 329.63, 392.0, 329.63, 349.23, 392.0, 329.63, 293.66];
-
-    function tickTutorialBgm() {
-      if (state.isPlaying) return;
-      if (!state.isMuted && tutorialAudioUnlocked) {
-        const freq = TUTORIAL_BGM_MELODY[tutorialBgmStep % TUTORIAL_BGM_MELODY.length];
-        playTone(freq, 'sine', 0.2, 0.06);
-      }
-      tutorialBgmStep += 1;
-      tutorialBgmTimer = setTimeout(tickTutorialBgm, 360);
-    }
-
-    function startTutorialBgm() {
-      stopTutorialBgm();
-      tutorialBgmStep = 0;
-      tutorialBgmTimer = setTimeout(tickTutorialBgm, 360);
-    }
-
-    function stopTutorialBgm() {
-      if (tutorialBgmTimer) {
-        clearTimeout(tutorialBgmTimer);
-        tutorialBgmTimer = null;
-      }
+    function getDifficultyForLevel(lv) {
+      const tier = Math.floor((lv - 1) / 5);
+      const stepInTier = (lv - 1) % 5;
+      const maxConcurrent = Math.min(15, [4, 6, 8, 10, 12, 15][tier] || 15);
+      // 穴が増えても急に難しくなりすぎないよう滞在時間にゆとりを持たせる
+      const stayDuration = Math.max(1800, BASE_STAY_DURATION + tier * 1000 - stepInTier * 180);
+      return { maxConcurrent, stayDuration };
     }
 
     // ==========================================
@@ -1071,20 +840,16 @@
     // ==========================================
     function loadScores() {
       try {
-        const savedBest = parseInt(localStorage.getItem(STORAGE_BEST_KEY) || '0', 10);
-        if (!Number.isNaN(savedBest)) state.bestScore = savedBest;
-      } catch (e) {}
-      renderRanking();
-    }
-
-    function getLocalRanking() {
-      try {
+        const best = parseInt(localStorage.getItem(STORAGE_BEST_KEY) || '0', 10);
+        state.bestScore = Number.isFinite(best) ? best : 0;
         const raw = localStorage.getItem(STORAGE_RANKING_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
+        state.localRanking = Array.isArray(parsed) ? parsed : [];
       } catch (e) {
-        return [];
+        state.bestScore = 0;
+        state.localRanking = [];
       }
+      renderRanking();
     }
 
     function saveScoreToRanking(score, level) {
@@ -1092,163 +857,143 @@
       if (score > state.bestScore) {
         state.bestScore = score;
         isNewBest = true;
-        try {
-          localStorage.setItem(STORAGE_BEST_KEY, String(state.bestScore));
-        } catch (e) {}
+        try { localStorage.setItem(STORAGE_BEST_KEY, String(state.bestScore)); } catch (e) {}
       }
       if (score > 0) {
-        const list = getLocalRanking();
         const now = new Date();
-        list.push({
-          score,
-          level,
-          date: `${now.getMonth() + 1}/${now.getDate()}`,
-          isMe: true
-        });
-        list.sort((a, b) => b.score - a.score);
-        try {
-          localStorage.setItem(STORAGE_RANKING_KEY, JSON.stringify(list.slice(0, 10)));
-        } catch (e) {}
+        const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+        state.localRanking.push({ score, level, date: dateStr, isMe: true });
+        state.localRanking.sort((a, b) => b.score - a.score);
+        state.localRanking = state.localRanking.slice(0, 20);
+        try { localStorage.setItem(STORAGE_RANKING_KEY, JSON.stringify(state.localRanking)); } catch (e) {}
       }
       renderRanking();
       return isNewBest;
     }
 
     function renderRanking() {
-      if (!rankingListEl) return;
-      const isOnline = (onlineRankingCache && onlineRankingCache.length > 0);
-      const list = isOnline ? onlineRankingCache : getLocalRanking();
+      if (!rankingList) return;
+      const useOnline = Array.isArray(onlineRankingCache) && onlineRankingCache.length > 0;
+      const list = useOnline ? onlineRankingCache : state.localRanking;
 
       if (rankingModeBadge) {
-        if (isOnline) {
+        if (useOnline) {
           rankingModeBadge.textContent = 'オンライン';
-          rankingModeBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300';
+          rankingModeBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
         } else {
           rankingModeBadge.textContent = 'ローカル';
           rankingModeBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-700 text-gray-300';
         }
       }
 
-      rankingListEl.innerHTML = '';
-      if (list.length === 0) {
-        const empty = document.createElement('li');
-        empty.className = 'text-gray-400 text-center py-2';
-        empty.textContent = 'まだ記録がありません';
-        rankingListEl.appendChild(empty);
+      if (!list || list.length === 0) {
+        rankingList.innerHTML = '<li class="text-gray-400 text-center py-2">まだ記録がありません</li>';
         return;
       }
 
-      list.slice(0, 10).forEach((item, idx) => {
-        const li = document.createElement('li');
-        li.className = 'flex items-center justify-between px-2 py-1 rounded-lg ' +
-          (item.isMe ? 'bg-amber-500/15 border border-amber-500/30 text-amber-200' : 'bg-[#181a1d] text-gray-200');
-        const rankEmoji = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-        li.innerHTML = `
-          <span class="font-bold">${rankEmoji} <span class="ml-1">${Number(item.score).toLocaleString()}点</span></span>
-          <span class="text-[11px] text-gray-400">Lv.${item.level || 1} ${item.date || ''}</span>
+      rankingList.innerHTML = list.slice(0, 10).map((item, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+        return `
+          <li class="flex items-center justify-between bg-[#181a1d] border border-[#32363d] rounded-lg px-3 py-1.5">
+            <div class="flex items-center gap-2">
+              <span class="w-5 text-center font-black ${idx < 3 ? 'text-amber-300' : 'text-gray-400'}">${medal}</span>
+              <span class="font-black text-white tabular-nums">${Number(item.score || 0).toLocaleString()}点</span>
+              <span class="text-[10px] font-bold text-amber-400">Lv.${item.level || 1}</span>
+            </div>
+            <span class="text-[10px] text-gray-400">${item.date || ''}</span>
+          </li>
         `;
-        rankingListEl.appendChild(li);
-      });
+      }).join('');
     }
 
-    rankingToggleBtn.addEventListener('click', () => {
-      const isHidden = rankingListWrap.classList.toggle('hidden');
-      rankingArrow.textContent = isHidden ? '▼' : '▲';
+    rankingToggleBtn?.addEventListener('click', () => {
+      const hidden = rankingListWrap.classList.toggle('hidden');
+      rankingArrow.textContent = hidden ? '▼' : '▲';
     });
 
     // ==========================================
-    // グリッド構築・UI更新
+    // UI・グリッド・演出ヘルパー
     // ==========================================
-    function buildGrid() {
-      holesGridEl.querySelectorAll('.hole-slot').forEach(el => el.remove());
-      state.holes = [];
-      const activeSet = new Set(getActiveIndicesForLevel(1));
+    function updatePlayfieldTint() {
+      if (!playfield) return;
+      const tintIdx = Math.floor((state.level - 1) / 5) % 6;
+      playfield.className = `playfield-bg tint-${tintIdx} relative w-full rounded-2xl border border-[#32363d] shadow-inner px-3 sm:px-4 py-3 overflow-hidden`;
+    }
 
-      for (let i = 0; i < TOTAL_SLOTS; i++) {
-        const slot = document.createElement('div');
-        slot.className = 'hole-slot' + (activeSet.has(i) ? '' : ' slot-hidden');
-
-        if (GRASS_SLOTS.has(i)) {
-          const grass = document.createElement('div');
-          grass.className = 'grass-tuft';
-          grass.setAttribute('style', GRASS_SLOTS.get(i));
-          grass.innerHTML = `<svg viewBox="0 0 24 18" class="w-full h-full stroke-[#8b7e66] fill-none" stroke-width="1.5" stroke-linecap="round"><path d="M12 16 L8 4 M12 16 L12 2 M12 16 L16 5"/></svg>`;
-          slot.appendChild(grass);
+    function updateUI() {
+      if (scoreEl) scoreEl.textContent = state.score.toLocaleString();
+      if (levelEl) levelEl.textContent = `Lv.${state.level}`;
+      if (comboEl) comboEl.textContent = String(state.combo);
+      if (bestScoreEl) bestScoreEl.textContent = state.bestScore.toLocaleString();
+      if (livesEl) {
+        livesEl.innerHTML = Array.from({ length: INITIAL_LIVES }, (_, i) =>
+          `<span>${i < state.lives ? '❤️' : '🖤'}</span>`
+        ).join('');
+      }
+      if (statusPillText && statusDot) {
+        if (state.isPlaying) {
+          statusPillText.textContent = 'プレイ中';
+          statusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+        } else {
+          statusPillText.textContent = 'チュートリアル';
+          statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
         }
-
-        const assembly = document.createElement('div');
-        assembly.className = 'hole-assembly';
-
-        const oval = document.createElement('div');
-        oval.className = 'hole-oval';
-
-        const clip = document.createElement('div');
-        clip.className = 'sign-clip';
-
-        const board = document.createElement('div');
-        board.className = 'signboard';
-
-        const face = document.createElement('div');
-        face.className = 'signboard-face';
-        face.textContent = TARGET_WORD;
-
-        const stick = document.createElement('div');
-        stick.className = 'signboard-stick';
-
-        board.appendChild(face);
-        board.appendChild(stick);
-        clip.appendChild(board);
-        assembly.appendChild(clip);
-        assembly.appendChild(oval);
-        slot.appendChild(assembly);
-
-        board.addEventListener('pointerdown', (e) => {
-          e.stopPropagation();
-          handleHit(i, e.clientX, e.clientY);
-        });
-
-        holesGridEl.insertBefore(slot, tutorialTopBox);
-        state.holes.push({
-          index: i,
-          slotEl: slot,
-          assemblyEl: assembly,
-          ovalEl: oval,
-          boardEl: board,
-          faceEl: face,
-          enabled: activeSet.has(i),
-          active: false,
-          hit: false,
-          word: '',
-          hideTimer: null,
-          warnTimer: null
-        });
       }
     }
 
-    function applyVisibleSlots(indices, animateNew = false) {
-      const nextSet = new Set(indices);
-      const newlyUnlocked = [];
-      state.holes.forEach((h) => {
-        const shouldEnable = nextSet.has(h.index);
-        if (shouldEnable && !h.enabled) newlyUnlocked.push(h);
-        h.enabled = shouldEnable;
-        h.slotEl.classList.toggle('slot-hidden', !shouldEnable);
-      });
-      state.activeIndices = indices;
-
-      if (animateNew && newlyUnlocked.length > 0) {
-        newlyUnlocked.forEach((h, i) => {
-          setTimeout(() => {
-            h.slotEl.classList.remove('slot-unlock');
-            void h.slotEl.offsetWidth;
-            h.slotEl.classList.add('slot-unlock');
-            const r = h.ovalEl.getBoundingClientRect();
-            spawnConfetti(r.left + r.width / 2, r.top + r.height / 2, 10);
-            setTimeout(() => h.slotEl.classList.remove('slot-unlock'), 3200);
-          }, i * 320);
+    function buildGrid() {
+      state.holes = [];
+      for (let i = 0; i < TOTAL_SLOTS; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'hole-slot';
+        slot.dataset.index = String(i);
+        slot.innerHTML = `
+          <div class="hole-assembly">
+            <div class="sign-clip">
+              <div class="signboard" data-index="${i}">
+                <div class="signboard-face"></div>
+                <div class="signboard-stick"></div>
+              </div>
+            </div>
+            <div class="hole-oval"></div>
+          </div>
+        `;
+        const boardEl = slot.querySelector('.signboard');
+        const faceEl = slot.querySelector('.signboard-face');
+        const ovalEl = slot.querySelector('.hole-oval');
+        const hole = {
+          index: i, slot, boardEl, faceEl, ovalEl,
+          enabled: false, active: false, hit: false, word: '',
+          hideTimer: null, warnTimer: null
+        };
+        boardEl.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          handleHit(i, e.clientX, e.clientY);
         });
+        holesGrid.insertBefore(slot, tutorialTopBox);
+        state.holes.push(hole);
       }
-      return newlyUnlocked.length > 0;
+    }
+
+    function applyVisibleSlots(indices, animateUnlock = false) {
+      const prevSet = new Set(state.activeIndices);
+      state.activeIndices = [...indices];
+      const nextSet = new Set(indices);
+      state.holes.forEach((h) => {
+        const visible = nextSet.has(h.index);
+        h.enabled = visible;
+        if (visible) {
+          h.slot.classList.remove('slot-hidden');
+          if (animateUnlock && !prevSet.has(h.index)) {
+            h.slot.classList.remove('slot-unlock');
+            void h.slot.offsetWidth;
+            h.slot.classList.add('slot-unlock');
+          }
+        } else {
+          h.slot.classList.add('slot-hidden');
+          resetHoleVisual(h);
+        }
+      });
     }
 
     function resetHoleVisual(hole) {
@@ -1256,83 +1001,31 @@
       clearTimeout(hole.warnTimer);
       hole.active = false;
       hole.hit = false;
+      hole.word = '';
       hole.boardEl.classList.remove('up', 'down', 'hit-correct', 'hit-wrong', 'warning-shake');
       hole.ovalEl.classList.remove('ring-error');
     }
 
-    function updatePlayfieldTint() {
-      const tintIdx = Math.floor((state.level - 1) / 5) % 6;
-      playfieldEl.className = playfieldEl.className.replace(/tint-\d+/g, '').trim() + ` tint-${tintIdx}`;
-    }
-
-    function updateUI() {
-      scoreEl.textContent = state.score.toLocaleString();
-      levelEl.textContent = `Lv.${state.level}`;
-      comboEl.textContent = String(state.combo);
-      bestScoreEl.textContent = state.bestScore.toLocaleString();
-
-      let heartsHtml = '';
-      for (let i = 0; i < INITIAL_LIVES; i++) {
-        heartsHtml += `<span class="${i < state.lives ? '' : 'opacity-25 grayscale'}">❤️</span>`;
-      }
-      livesEl.innerHTML = heartsHtml;
-
-      if (state.isPlaying) {
-        statusPillText.textContent = `Lv.${state.level} プレイ中`;
-        statusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
-      } else {
-        statusPillText.textContent = 'チュートリアル';
-        statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
-      }
-    }
-
-    // ==========================================
-    // エフェクト（ハンマー・衝撃波・紙吹雪・シェイク）
-    // ==========================================
-    function showHammer(x, y, isWrong = false) {
-      const hammer = document.createElement('div');
-      hammer.className = 'hammer-fx';
-      hammer.style.left = `${x}px`;
-      hammer.style.top = `${y}px`;
-      hammer.innerHTML = `
-        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-          <rect x="44" y="42" width="12" height="50" rx="5" fill="#fbbf24" stroke="#78350f" stroke-width="3"/>
-          <rect x="16" y="14" width="68" height="34" rx="10" fill="${isWrong ? '#ef4444' : '#f97316'}" stroke="#7c2d12" stroke-width="4"/>
-          <rect x="20" y="18" width="12" height="26" rx="4" fill="#fde047" opacity="0.85"/>
-          <rect x="68" y="18" width="12" height="26" rx="4" fill="#fde047" opacity="0.85"/>
-        </svg>`;
-      document.body.appendChild(hammer);
-      setTimeout(() => hammer.remove(), 340);
+    function showHammer(x, y, isWrong) {
+      const el = document.createElement('div');
+      el.className = 'hammer-fx';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.innerHTML = `<svg viewBox="0 0 64 64" class="w-full h-full"><rect x="10" y="10" width="32" height="20" rx="6" fill="${isWrong ? '#ef4444' : '#f59e0b'}" stroke="#1f2937" stroke-width="3"/><rect x="34" y="26" width="8" height="30" rx="3" fill="#92400e" stroke="#1f2937" stroke-width="3"/></svg>`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 340);
 
       const ring = document.createElement('div');
-      ring.className = 'shockwave-ring' + (isWrong ? ' wrong' : '');
+      ring.className = `shockwave-ring${isWrong ? ' wrong' : ''}`;
       ring.style.left = `${x}px`;
       ring.style.top = `${y}px`;
       document.body.appendChild(ring);
       setTimeout(() => ring.remove(), 400);
     }
 
-    function spawnConfetti(x, y, count = 12) {
-      const colors = ['#facc15', '#fb923c', '#34d399', '#60a5fa', '#f472b6', '#ffffff'];
-      for (let i = 0; i < count; i++) {
-        const piece = document.createElement('div');
-        piece.className = 'confetti-piece';
-        piece.style.left = `${x}px`;
-        piece.style.top = `${y}px`;
-        piece.style.backgroundColor = colors[i % colors.length];
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        const dist = 42 + Math.random() * 68;
-        piece.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
-        piece.style.setProperty('--ty', `${Math.sin(angle) * dist - 18}px`);
-        piece.style.setProperty('--rot', `${Math.random() * 540 - 270}deg`);
-        document.body.appendChild(piece);
-        setTimeout(() => piece.remove(), 750);
-      }
-    }
-
     function showPopup(x, y, text, colorClass = 'text-amber-400') {
       const el = document.createElement('div');
-      el.className = `popup-fx text-lg sm:text-xl ${colorClass}`;
+      el.className = `popup-fx ${colorClass} text-lg`;
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
       el.textContent = text;
@@ -1340,424 +1033,610 @@
       setTimeout(() => el.remove(), 880);
     }
 
-    function showHoleErrorFeedback(hole, label) {
+    function spawnConfetti(x, y, count = 12) {
+      const colors = ['#fbbf24', '#f97316', '#34d399', '#38bdf8', '#f472b6'];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${x}px`;
+        piece.style.top = `${y}px`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const dist = 40 + Math.random() * 70;
+        piece.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        piece.style.setProperty('--ty', `${Math.sin(angle) * dist - 20}px`);
+        piece.style.setProperty('--rot', `${(Math.random() - 0.5) * 720}deg`);
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 750);
+      }
+    }
+
+    function showHoleErrorFeedback(hole, badgeText, persist = false) {
       hole.ovalEl.classList.add('ring-error');
       const badge = document.createElement('div');
       badge.className = 'hole-badge';
-      badge.textContent = label;
-      hole.assemblyEl.appendChild(badge);
-      setTimeout(() => {
-        badge.remove();
-        hole.ovalEl.classList.remove('ring-error');
-      }, 1050);
+      badge.textContent = badgeText;
+      if (persist) {
+        // ゲームオーバーの原因が見えるよう、画面が出るまで消さずに残す
+        badge.style.animation = 'none';
+        badge.style.opacity = '1';
+      }
+      hole.slot.appendChild(badge);
+      if (!persist) {
+        setTimeout(() => {
+          hole.ovalEl.classList.remove('ring-error');
+          badge.remove();
+        }, 1050);
+      }
     }
 
     function triggerShake() {
-      playfieldEl.classList.remove('shake-playfield');
-      void playfieldEl.offsetWidth;
-      playfieldEl.classList.add('shake-playfield');
+      playfield.classList.remove('shake-playfield');
+      void playfield.offsetWidth;
+      playfield.classList.add('shake-playfield');
     }
 
     function showFlash() {
-      const el = document.createElement('div');
-      el.className = 'flash-overlay';
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 300);
+      const fl = document.createElement('div');
+      fl.className = 'flash-overlay';
+      document.body.appendChild(fl);
+      setTimeout(() => fl.remove(), 300);
     }
 
     // ==========================================
-    // チュートリアル（5ステップのループ実演）
+    // チュートリアルループ
     // ==========================================
     function clearTutorialTimers() {
-      state.tutorialTimers.forEach(id => clearTimeout(id));
+      state.tutorialTimers.forEach(t => clearTimeout(t));
       state.tutorialTimers = [];
-    }
-
-    function scheduleTutorial(fn, delay) {
-      const id = setTimeout(() => {
-        if (!state.isPlaying) fn();
-      }, delay);
-      state.tutorialTimers.push(id);
-    }
-
-    function setTutorialCaption(step, text) {
-      tutorialStepBadge.textContent = `STEP ${step} / 5`;
-      tutorialText.textContent = text;
-      tutorialCard.classList.remove('caption-pop');
-      void tutorialCard.offsetWidth;
-      tutorialCard.classList.add('caption-pop');
-    }
-
-    function playTutorialVoice(spokenText, pitch = 1.05, rate = 1.05) {
-      if (state.isMuted || !tutorialAudioUnlocked) return;
-      speak(spokenText, pitch, rate);
     }
 
     function runTutorialLoop() {
       clearTutorialTimers();
       if (state.isPlaying) return;
-
-      startTutorialBgm();
       tutorialTopBox.classList.remove('hidden');
       tutorialBottomBox.classList.remove('hidden');
       tutorialGameOverOverlay.classList.add('hidden');
-      state.holes.forEach(h => resetHoleVisual(h));
 
-      const demoCenter = state.holes[7];
-      const demoLeft = state.holes[6];
-      const demoRight = state.holes[8];
-      if (!demoCenter || !demoLeft || !demoRight) return;
+      const steps = [
+        { badge: 'STEP 1 / 5', text: '「しゅうちょう」を叩け！', hole: 7, word: TARGET_WORD, hit: 'correct' },
+        { badge: 'STEP 2 / 5', text: 'にせものは叩かない！', hole: 6, word: 'しゅうちゅう', hit: 'wrong' },
+        { badge: 'STEP 3 / 5', text: 'コンボでスコアUP！', hole: 8, word: TARGET_WORD, hit: 'correct' },
+        { badge: 'STEP 4 / 5', text: '見逃しでもライフが減る！', hole: 4, word: TARGET_WORD, hit: 'miss' },
+        { badge: 'STEP 5 / 5', text: 'ライフが0でゲームオーバー！', gameOver: true }
+      ];
 
-      // STEP 1: 「しゅうちょう」を叩け
-      setTutorialCaption(1, '「しゅうちょう」を叩け！');
-      playTutorialVoice('ルールせつめい。でてきた しゅうちょう だけを たたいてスコアをかせごう！', 1.05, 1.05);
-      demoCenter.faceEl.textContent = TARGET_WORD;
-      demoCenter.boardEl.classList.add('up');
+      let idx = 0;
+      const runStep = () => {
+        if (state.isPlaying) return;
+        const s = steps[idx % steps.length];
+        tutorialStepBadge.textContent = s.badge;
+        tutorialText.textContent = s.text;
+        state.holes.forEach(h => {
+          resetHoleVisual(h);
+          h.slot.querySelectorAll('.hole-badge').forEach(b => b.remove());
+        });
 
-      scheduleTutorial(() => {
-        const r = demoCenter.boardEl.getBoundingClientRect();
-        const x = r.left + r.width / 2;
-        const y = r.top + r.height / 2;
-        showHammer(x, y, false);
-        playHitSound();
-        playCorrectSound();
-        demoCenter.boardEl.classList.add('hit-correct');
-        spawnConfetti(x, y, 10);
-        showPopup(x, y - 10, '+100', 'text-amber-500');
-        scheduleTutorial(() => resetHoleVisual(demoCenter), 500);
-      }, 1200);
+        if (s.gameOver) {
+          tutorialGameOverOverlay.classList.remove('hidden');
+        } else {
+          tutorialGameOverOverlay.classList.add('hidden');
+          const h = state.holes[s.hole];
+          if (h) {
+            h.faceEl.textContent = s.word;
+            h.boardEl.classList.add('up');
+            const tHit = setTimeout(() => {
+              if (!state.isPlaying) {
+                if (s.hit === 'miss') {
+                  h.boardEl.classList.remove('up');
+                  h.boardEl.classList.add('down');
+                  showHoleErrorFeedback(h, 'みのがし! -1', false);
+                } else {
+                  h.boardEl.classList.add(s.hit === 'correct' ? 'hit-correct' : 'hit-wrong');
+                }
+              }
+            }, 900);
+            state.tutorialTimers.push(tHit);
+          }
+        }
 
-      // STEP 2: 連続コンボで高得点目指せ
-      scheduleTutorial(() => {
-        setTutorialCaption(2, '連続コンボで高得点目指せ！');
-        playTutorialVoice('れんぞくで せいかいすると コンボがつながり、こうとくてんになるよ！', 1.08, 1.05);
-        demoLeft.faceEl.textContent = TARGET_WORD;
-        demoLeft.boardEl.classList.add('up');
-        scheduleTutorial(() => {
-          const r = demoLeft.boardEl.getBoundingClientRect();
-          const x = r.left + r.width / 2;
-          const y = r.top + r.height / 2;
-          showHammer(x, y, false);
-          playCorrectSound();
-          demoLeft.boardEl.classList.add('hit-correct');
-          showPopup(x, y - 10, '2連続! +150', 'text-amber-500');
-          scheduleTutorial(() => resetHoleVisual(demoLeft), 500);
-        }, 1000);
-      }, 2600);
+        idx += 1;
+        const tNext = setTimeout(runStep, 2300);
+        state.tutorialTimers.push(tNext);
+      };
 
-      // STEP 3: 違う文字を叩くとライフが減る
-      scheduleTutorial(() => {
-        setTutorialCaption(3, '違う文字を叩くとライフが減る！');
-        playTutorialVoice('しょうちゅう や しょうちょう など、ちがうもじを たたくと ライフがひとつへるよ！', 1.0, 1.03);
-        demoRight.faceEl.textContent = DUMMY_WORDS[0];
-        demoRight.boardEl.classList.add('up');
-        scheduleTutorial(() => {
-          const r = demoRight.boardEl.getBoundingClientRect();
-          showHammer(r.left + r.width / 2, r.top + r.height / 2, true);
-          playWrongSound();
-          demoRight.boardEl.classList.add('hit-wrong');
-          showHoleErrorFeedback(demoRight, 'ミス! -1');
-          scheduleTutorial(() => resetHoleVisual(demoRight), 700);
-        }, 1000);
-      }, 5200);
-
-      // STEP 4: 見逃しもライフが減る
-      scheduleTutorial(() => {
-        setTutorialCaption(4, '見逃しもライフが減る！');
-        playTutorialVoice('しゅうちょうを みのがして ひっこんでしまっても、ライフがひとつへるからちゅうい！', 1.0, 1.03);
-        demoCenter.faceEl.textContent = TARGET_WORD;
-        demoCenter.boardEl.classList.add('up');
-        scheduleTutorial(() => {
-          playMissSound();
-          demoCenter.boardEl.classList.remove('up');
-          demoCenter.boardEl.classList.add('down');
-          showHoleErrorFeedback(demoCenter, '見逃し! -1');
-          scheduleTutorial(() => resetHoleVisual(demoCenter), 700);
-        }, 1100);
-      }, 7800);
-
-      // STEP 5: ライフゼロでゲームオーバー
-      scheduleTutorial(() => {
-        setTutorialCaption(5, 'ライフゼロでゲームオーバー！');
-        playTutorialVoice('ライフがゼロになると ゲームオーバー。ごこみつけるか さんコンボで レベルアップするよ！', 0.98, 1.02);
-        tutorialGameOverOverlay.classList.remove('hidden');
-      }, 10400);
-
-      // ループ再開
-      scheduleTutorial(() => {
-        tutorialGameOverOverlay.classList.add('hidden');
-        runTutorialLoop();
-      }, 12800);
+      runStep();
     }
 
     // ==========================================
-    // レベルアップ判定（5個発見 または 3コンボでレベルアップ）
+    // 音声・BGM・効果音（Web Audio API + SpeechSynthesis）
     // ==========================================
-    function checkLevelUp() {
-      if (state.levelFound >= 5 || state.levelCombo >= 3) {
-        state.levelFound = 0;
-        state.levelCombo = 0;
+    let audioCtx = null;
+    let bgmTimer = null;
+    let tutorialBgmTimer = null;
+    let tutorialAudioUnlocked = false;
+    let isSpecialVoicePlaying = false;
+    let specialVoiceUnlockTimer = null;
 
-        if (state.level + 1 >= 30) {
-          state.level = 30;
-          updateUI();
-          clearGame();
-          return;
+    const CORRECT_VOICES = [
+      'ナイス！', 'すごい！', 'いいぞ！', 'やった！', 'バッチリ！',
+      '完璧！', 'その調子！', 'おおっ！', 'さすが！', 'はやい！',
+      'よく見つけた！', '目がいいね！', '集中力ばつぐん！', 'しゅうちょうゲット！',
+      'ドンピシャ！', '冴えてるね！', 'ノってきた！', 'いいリズム！',
+      'お見事！', 'どんどんいこう！', 'いいねいいね！', '神反応！'
+    ];
+    const WRONG_VOICES = [
+      'おっと！', 'ちがうよ！', 'ざんねん！', 'あーっ！', 'ミス！',
+      'よく見てね！', 'ひっかかった！', 'あわてないで！', 'そっちじゃないよ！',
+      'フェイクだ！', 'おしい！', 'ストップ！'
+    ];
+    const MISS_VOICES = [
+      'みのがした！', 'おしかった！', 'いそげ！', 'もったいない！',
+      '逃げられた！', 'いまのがしゅうちょう！', 'あと少し！', '次いこう！'
+    ];
+    const COMBO_SPECIAL_VOICES = [
+      (c) => `すごい！${c}れんぞく！そのちょうし！`,
+      (c) => `やったー！${c}コンボたっせい！さいこうだね！`,
+      (c) => `しゅうちゅうりょくばつぐん！${c}れんぞくだ！`,
+      (c) => `かみわざだ！${c}コンボとっぱ！`
+    ];
+
+    // 直前と同じセリフを連続で出さないための履歴管理
+    const lastPickedMap = new Map();
+    function pickNonRepeating(arr, key) {
+      if (!arr || arr.length <= 1) return arr ? arr[0] : '';
+      const last = lastPickedMap.get(key);
+      let candidate = pickRandom(arr);
+      let guard = 0;
+      while (candidate === last && guard < 6) {
+        candidate = pickRandom(arr);
+        guard++;
+      }
+      lastPickedMap.set(key, candidate);
+      return candidate;
+    }
+
+    function initAudio() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
         }
-
-        state.level += 1;
-
-        // 5レベルごと（Lv.5, 10, 15, 20, 25）にライフを1回復（上限INITIAL_LIVES）
-        const isHealLevel = (state.level % 5 === 0);
-        const healed = isHealLevel && state.lives < INITIAL_LIVES;
-        if (healed) {
-          state.lives += 1;
-          const r = livesEl.getBoundingClientRect();
-          showPopup(r.left + r.width / 2, r.bottom + 8, 'ライフ +1 ❤️', 'text-rose-400');
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
         }
+      } catch (e) {}
+    }
 
-        const diff = getDifficultyForLevel(state.level);
-        state.maxConcurrent = diff.maxConcurrent;
-        state.stayDuration = diff.stayDuration;
-
-        const newIndices = getActiveIndicesForLevel(state.level);
-        const isRowUnlock = (state.level === 6 || state.level === 11);
-        const expanded = applyVisibleSlots(newIndices, isRowUnlock);
-
-        updatePlayfieldTint();
-        updateUI();
-        playLevelUpSound();
-
-        const isTierReset = (state.level === 6 || state.level === 11 || state.level === 16 || state.level === 21 || state.level === 26);
-        if (expanded && isRowUnlock) {
-          // ゲームを約4.8秒間一時停止して画面いっぱいの列拡張演出を実行
-          state.isPaused = true;
-          clearTimeout(state.spawnTimer);
-          state.holes.forEach(h => resetHoleVisual(h));
-
-          const isMega = (state.level === 11);
-          triggerRowUnlockFullScreen(isMega);
-
-          setTimeout(() => {
-            state.isPaused = false;
-            if (state.isPlaying) {
-              state.spawnTimer = setTimeout(spawnOneMole, 350);
-            }
-          }, 4800);
-          return;
-        } else if (isTierReset) {
-          levelUpSub.textContent = `Lv.${state.level}！最大${state.maxConcurrent}個＆テンポアップ！` + (healed ? ' ライフ+1' : '');
-        } else {
-          levelUpSub.textContent = `レベル ${state.level} にアップ！` + (healed ? ' ライフ+1' : '');
+    function playTone(freq, duration = 0.12, type = 'sine', gainVal = 0.22, delay = 0) {
+      if (state?.isMuted) return;
+      if (!audioCtx) initAudio();
+      if (!audioCtx) return;
+      try {
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
         }
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        // 全体的にしっかり聞こえるようにゲインを底上げ（最大0.45）
+        const boosted = Math.min(0.45, gainVal * 2.2);
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(boosted, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    }
 
-        levelUpBanner.classList.remove('hidden', 'levelup-banner');
-        void levelUpBanner.offsetWidth;
-        levelUpBanner.classList.add('levelup-banner');
-        setTimeout(() => levelUpBanner.classList.add('hidden'), 1650);
+    function playHitSound() {
+      playTone(240, 0.08, 'triangle', 0.22, 0);
+      playTone(140, 0.1, 'sine', 0.2, 0.02);
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.12, 'triangle', 0.2, 0);
+      playTone(659.25, 0.12, 'triangle', 0.2, 0.05);
+      playTone(783.99, 0.18, 'triangle', 0.22, 0.1);
+    }
+
+    function playWrongSound() {
+      playTone(180, 0.16, 'sawtooth', 0.18, 0);
+      playTone(130, 0.22, 'sawtooth', 0.18, 0.08);
+    }
+
+    function playMissSound() {
+      playTone(260, 0.14, 'sine', 0.18, 0);
+      playTone(190, 0.2, 'sine', 0.18, 0.09);
+    }
+
+    function playGameOverSound() {
+      initAudio();
+      // ゲームオーバーの瞬間にすぐ流れる、悲しげで分かりやすい下降メロディ（約2.2秒）
+      const notes = [
+        [392.00, 0.00, 0.26, 'triangle', 0.30], // ソ
+        [369.99, 0.24, 0.26, 'triangle', 0.30], // ファ#
+        [349.23, 0.48, 0.26, 'triangle', 0.30], // ファ
+        [329.63, 0.72, 0.30, 'triangle', 0.30], // ミ
+        [293.66, 1.02, 0.34, 'triangle', 0.28], // レ
+        [261.63, 1.36, 0.90, 'sawtooth', 0.20], // ド（長め・低め）
+        [130.81, 1.36, 0.95, 'sine', 0.32]      // 低音ベース
+      ];
+      notes.forEach(([f, delay, dur, type, g]) => {
+        playTone(f, dur, type, g, delay);
+      });
+    }
+
+    // 上段解放・下段解放の専用ファンファーレ音楽（音量強化）
+    function playUnlockFanfare(isBottom = false) {
+      if (state?.isMuted) return;
+      initAudio();
+      if (isBottom) {
+        const seq = [
+          [523.25, 0.0, 0.14], [659.25, 0.1, 0.14], [783.99, 0.2, 0.14],
+          [1046.5, 0.32, 0.24], [987.77, 0.56, 0.12], [1046.5, 0.68, 0.16],
+          [1318.5, 0.85, 0.55], [1046.5, 0.85, 0.55], [783.99, 0.85, 0.55]
+        ];
+        seq.forEach(([f, d, dur]) => playTone(f, dur, 'square', 0.14, d));
+        [130.81, 196.0, 261.63].forEach((f, i) => playTone(f, 0.6, 'triangle', 0.24, 0.85 + i * 0.02));
+      } else {
+        const seq = [
+          [440.0, 0.0, 0.14], [554.37, 0.11, 0.14], [659.25, 0.22, 0.16],
+          [880.0, 0.38, 0.42], [659.25, 0.38, 0.42], [1108.73, 0.58, 0.52]
+        ];
+        seq.forEach(([f, d, dur]) => playTone(f, dur, 'triangle', 0.24, d));
+        [220.0, 329.63].forEach((f, i) => playTone(f, 0.55, 'sine', 0.22, 0.38 + i * 0.03));
+      }
+    }
+
+    // isPriority=true（10連続コンボなど）の時は話し終わるまで他の声をブロック
+    function speak(text, pitch = 1.0, rate = 1.05, isPriority = false) {
+      if (state?.isMuted || !text || !('speechSynthesis' in window)) return;
+      if (isSpecialVoicePlaying && !isPriority) return;
+      try {
+        window.speechSynthesis.cancel();
+        clearTimeout(specialVoiceUnlockTimer);
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP';
+        // 毎回少しずつ声の高さ・速さを変えて単調さを解消
+        const jitterPitch = (Math.random() - 0.5) * 0.24;
+        const jitterRate = (Math.random() - 0.5) * 0.14;
+        u.pitch = Math.max(0.75, Math.min(1.45, pitch + jitterPitch));
+        u.rate = Math.max(0.88, Math.min(1.32, rate + jitterRate));
+        u.volume = 1.0;
+        if (isPriority) {
+          isSpecialVoicePlaying = true;
+          const release = () => {
+            isSpecialVoicePlaying = false;
+            clearTimeout(specialVoiceUnlockTimer);
+          };
+          u.onend = release;
+          u.onerror = release;
+          // iOS/iPad Safariでonendが発火しない場合の安全タイマー
+          specialVoiceUnlockTimer = setTimeout(release, Math.max(2200, text.length * 220));
+        }
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        if (isPriority) isSpecialVoicePlaying = false;
+      }
+    }
+
+    // アップテンポなポップ＆チップチューン風BGM（メロディ＋ベース＋リズム）
+    function startBgm() {
+      stopBgm();
+      if (state?.isMuted) return;
+      const melody = [
+        523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33,
+        523.25, 587.33, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25
+      ];
+      const bass = [
+        130.81, 0, 130.81, 0, 174.61, 0, 174.61, 0,
+        196.0, 0, 196.0, 0, 130.81, 0, 196.0, 0
+      ];
+      let step = 0;
+      bgmTimer = setInterval(() => {
+        if (!state?.isPlaying || state?.isMuted || state?.isPaused) return;
+        const idx = step % melody.length;
+        const m = melody[idx];
+        const b = bass[idx];
+        if (m) playTone(m, 0.14, 'triangle', 0.14, 0);
+        if (b) playTone(b, 0.16, 'sine', 0.16, 0);
+        if (idx % 2 === 1) playTone(1200, 0.035, 'square', 0.04, 0);
+        step += 1;
+      }, 175);
+    }
+
+    function stopBgm() {
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    function startTutorialBgm() {
+      stopTutorialBgm();
+      if (state?.isMuted) return;
+      const notes = [392.0, 440.0, 523.25, 659.25, 523.25, 440.0];
+      let step = 0;
+      tutorialBgmTimer = setInterval(() => {
+        if (state?.isPlaying || state?.isMuted) return;
+        playTone(notes[step % notes.length], 0.18, 'sine', 0.08, 0);
+        step += 1;
+      }, 420);
+    }
+
+    function stopTutorialBgm() {
+      if (tutorialBgmTimer) {
+        clearInterval(tutorialBgmTimer);
+        tutorialBgmTimer = null;
       }
     }
 
     // ==========================================
-    // 看板の出現（1個ずつ順番に出現）・引っ込み・判定
+    // レベルアップ通知・段解放オーバーレイ
     // ==========================================
-    function pickWord() {
-      // 「しゅうちょう」の出現頻度を約42%に設定
-      if (Math.random() < 0.42) return TARGET_WORD;
-      return DUMMY_WORDS[Math.floor(Math.random() * DUMMY_WORDS.length)];
+    function showLevelUpBanner(text) {
+      levelUpSub.textContent = text;
+      levelUpBanner.classList.remove('hidden', 'levelup-banner');
+      void levelUpBanner.offsetWidth;
+      levelUpBanner.classList.add('levelup-banner');
+      setTimeout(() => {
+        levelUpBanner.classList.add('hidden');
+        levelUpBanner.classList.remove('levelup-banner');
+      }, 1680);
+    }
+
+    function playRowUnlockOverlay(kind) {
+      if (!rowUnlockOverlay || !rowUnlockTitle || !rowUnlockSub || !rowUnlockKicker || !rowUnlockBg) return;
+      const isBottom = kind === 'bottom';
+      playUnlockFanfare(isBottom);
+      triggerShake();
+      rowUnlockKicker.textContent = isBottom ? '★ FINAL EXPANSION ★' : '★ AREA EXPANSION ★';
+      rowUnlockTitle.textContent = isBottom ? '下段解放！' : '上段解放！';
+      rowUnlockSub.textContent = '';
+
+      rowUnlockBg.className = isBottom
+        ? 'absolute inset-0 bg-gradient-to-b from-amber-500/55 via-rose-500/45 to-indigo-900/85 backdrop-blur-[2px]'
+        : 'absolute inset-0 bg-gradient-to-b from-fuchsia-500/50 via-amber-400/55 to-sky-700/80 backdrop-blur-[2px]';
+
+      rowUnlockOverlay.classList.remove('hidden', 'row-unlock-overlay', 'row-unlock-mega');
+      // 子要素（サンバースト・フラッシュ・タイトル）のアニメーションも毎回確実に再再生
+      rowUnlockOverlay.querySelectorAll('.row-unlock-sunburst, .row-unlock-flash, .row-unlock-title').forEach(el => {
+        el.style.animation = 'none';
+        void el.offsetWidth;
+        el.style.animation = '';
+      });
+      void rowUnlockOverlay.offsetWidth;
+      rowUnlockOverlay.classList.add('row-unlock-overlay', 'row-unlock-mega');
+
+      const centerX = window.innerWidth / 2;
+      const centerY = window.innerHeight / 2;
+      spawnConfetti(centerX, centerY, isBottom ? 56 : 52);
+      setTimeout(() => spawnConfetti(centerX - 110, centerY - 60, isBottom ? 30 : 28), 220);
+      setTimeout(() => spawnConfetti(centerX + 110, centerY - 60, isBottom ? 30 : 28), 380);
+      setTimeout(() => spawnConfetti(centerX, centerY + 80, isBottom ? 34 : 30), 620);
+      setTimeout(() => spawnConfetti(centerX - 80, centerY, isBottom ? 26 : 24), 860);
+      setTimeout(() => spawnConfetti(centerX + 80, centerY, isBottom ? 26 : 24), 1080);
+
+      setTimeout(() => {
+        rowUnlockOverlay.classList.add('hidden');
+        rowUnlockOverlay.classList.remove('row-unlock-overlay', 'row-unlock-mega');
+      }, 4200);
+    }
+
+    function scheduleNextSpawn(delayMs = null) {
+      clearTimeout(state.spawnTimer);
+      if (!state.isPlaying || state.isPaused) return;
+      // ベース間隔は今のまま維持しつつ、最大数が増える(tierが上がる)に従って緩やかに短くする
+      const tier = Math.floor((state.level - 1) / 5);
+      const baseInterval = Math.max(280, 580 - (state.level - 1) * 9 - tier * 25);
+      const wait = delayMs !== null ? delayMs : baseInterval * (0.9 + Math.random() * 0.2);
+      state.spawnTimer = setTimeout(() => {
+        if (!state.isPlaying || state.isPaused) return;
+        spawnOneMole();
+        scheduleNextSpawn();
+      }, wait);
+    }
+
+    function hideHole(hole, isMiss = false) {
+      clearTimeout(hole.hideTimer);
+      clearTimeout(hole.warnTimer);
+      if (!hole.active) return;
+
+      // 揺れを止めて現在位置(up)で再描画させてから、ゆっくり下へ降ろす
+      hole.boardEl.classList.remove('warning-shake');
+      void hole.boardEl.offsetWidth;
+      hole.boardEl.classList.remove('up');
+      hole.boardEl.classList.add('down');
+
+      // ゆっくり下に消えている間（0.9秒）はタップで正誤判定できるよう active を維持
+      setTimeout(() => {
+        const wasTarget = hole.word === TARGET_WORD;
+        const wasHit = hole.hit;
+        if (isMiss && !wasHit && state.isPlaying && wasTarget) {
+          state.combo = 0;
+          state.levelCombo = 0;
+          state.lives = Math.max(0, state.lives - 1);
+          playMissSound();
+          speak(pickNonRepeating(MISS_VOICES, 'miss'), 0.96, 1.04);
+          showHoleErrorFeedback(hole, 'みのがし! -1', state.lives <= 0);
+          updateUI();
+          if (state.lives <= 0) {
+            playGameOverSound();
+            endGame();
+            return;
+          }
+        }
+        hole.active = false;
+        hole.boardEl.classList.remove('down', 'hit-correct', 'hit-wrong');
+      }, 920);
     }
 
     function spawnOneMole() {
       if (!state.isPlaying || state.isPaused) return;
+      const activeCount = state.holes.filter(h => h.active).length;
+      if (activeCount >= state.maxConcurrent) return;
 
-      const diff = getDifficultyForLevel(state.level);
-      state.maxConcurrent = diff.maxConcurrent;
-      state.stayDuration = diff.stayDuration;
+      const candidates = state.holes.filter(h => h.enabled && !h.active);
+      if (candidates.length === 0) return;
 
-      const activeCount = state.holes.filter(h => h.enabled && h.active).length;
-      if (activeCount < state.maxConcurrent) {
-        const idleHoles = state.holes.filter(h => h.enabled && !h.active);
-        if (idleHoles.length > 0) {
-          const hole = idleHoles[Math.floor(Math.random() * idleHoles.length)];
-          const hasTargetActive = state.holes.some(h => h.enabled && h.active && !h.hit && h.word === TARGET_WORD);
-          // 最大数に達するときに「しゅうちょう」が1つも無ければ必ず出現させる
-          const word = (activeCount + 1 >= state.maxConcurrent && !hasTargetActive)
-            ? TARGET_WORD
-            : pickWord();
+      const hole = candidates[Math.floor(Math.random() * candidates.length)];
+      const hasTargetUp = state.holes.some(h => h.active && h.word === TARGET_WORD && !h.hit);
+      const willReachMax = activeCount + 1 >= state.maxConcurrent;
+      const isTarget = (!hasTargetUp && willReachMax)
+        ? true
+        : (!hasTargetUp ? Math.random() < 0.65 : Math.random() < 0.4);
+      const word = isTarget ? TARGET_WORD : pickRandom(DUMMY_WORDS);
 
-          // 後半（最大10個以上）は「しゅうちょう」だけ滞在時間を長めに緩和して見逃しにくくする
-          const targetBonus = (word === TARGET_WORD)
-            ? (state.maxConcurrent >= 15 ? 1600
-              : state.maxConcurrent >= 12 ? 1200
-              : state.maxConcurrent >= 10 ? 800
-              : 0)
-            : 0;
+      clearTimeout(hole.hideTimer);
+      clearTimeout(hole.warnTimer);
+      hole.active = true;
+      hole.hit = false;
+      hole.word = word;
+      hole.faceEl.textContent = word;
+      hole.boardEl.classList.remove('down', 'hit-correct', 'hit-wrong', 'warning-shake');
+      void hole.boardEl.offsetWidth;
+      hole.boardEl.classList.add('up');
 
-          const totalStay = state.stayDuration + targetBonus;
-
-          // 看板を表示状態にする
-          hole.active = true;
-          hole.hit = false;
-          hole.word = word;
-          hole.faceEl.textContent = word;
-          hole.boardEl.classList.remove('down', 'hit-correct', 'hit-wrong', 'warning-shake');
-          void hole.boardEl.offsetWidth;
-          hole.boardEl.classList.add('up');
-
-          // 引っ込む約700ms前に看板を揺らして合図する
-          clearTimeout(hole.warnTimer);
-          const warnDelay = Math.max(200, totalStay - 700);
-          hole.warnTimer = setTimeout(() => {
-            if (!state.isPlaying || !hole.active || hole.hit) return;
+      const stay = state.stayDuration;
+      const warnLead = 700;
+      if (stay > warnLead + 300) {
+        hole.warnTimer = setTimeout(() => {
+          if (hole.active && !hole.hit && state.isPlaying) {
             hole.boardEl.classList.add('warning-shake');
-          }, warnDelay);
-
-          // 滞在時間経過後にゆっくり引っ込む
-          hole.hideTimer = setTimeout(() => {
-            if (!state.isPlaying || !hole.active || hole.hit) return;
-            hideHole(hole, true);
-          }, totalStay);
-        }
+          }
+        }, stay - warnLead);
       }
 
-      // 各レベル帯で最大出現数までしっかり埋まるように出現間隔を自動調整
-      const ratio = state.maxConcurrent >= 15 ? 0.06
-        : state.maxConcurrent >= 12 ? 0.075
-        : state.maxConcurrent >= 10 ? 0.09
-        : state.maxConcurrent >= 8 ? 0.11
-        : state.maxConcurrent >= 6 ? 0.15
-        : 0.24;
-      const baseInterval = Math.max(150, Math.round(state.stayDuration * ratio));
-      state.spawnTimer = setTimeout(spawnOneMole, baseInterval);
+      hole.hideTimer = setTimeout(() => {
+        hideHole(hole, true);
+      }, stay);
     }
 
-    function hideHole(hole, checkMiss = false) {
-      clearTimeout(hole.warnTimer);
-      hole.boardEl.classList.remove('up', 'warning-shake');
-      hole.boardEl.classList.add('down');
+    function checkLevelUp() {
+      const reqFound = state.level >= 11 ? 10 : 5;
+      const reqCombo = state.level >= 11 ? 5 : 3;
 
-      if (checkMiss && hole.word === TARGET_WORD && !hole.hit && state.isPlaying && !state.isPaused) {
-        state.combo = 0;
-        state.lives = Math.max(0, state.lives - 1);
-        updateUI();
-        playMissSound();
-        speak(pickRandom(MISS_VOICES), 1.15, 0.95);
-        showHoleErrorFeedback(hole, '見逃し! -1');
+      if (state.level >= 30 && state.levelFound >= reqFound) {
+        gameClear();
+        return;
+      }
+      if (state.levelFound >= reqFound || state.levelCombo >= reqCombo) {
+        state.level += 1;
+        state.levelFound = 0;
+        state.levelCombo = 0;
 
-        if (state.lives <= 0) {
-          setTimeout(endGame, 420);
-          return;
+        const diff = getDifficultyForLevel(state.level);
+        const prevMaxConcurrent = state.maxConcurrent;
+        state.maxConcurrent = diff.maxConcurrent;
+        state.stayDuration = diff.stayDuration;
+        // Lv.6で上段解放（12ホール）、Lv.11で下段解放（全15ホール）
+        const nextIndices = state.level >= 11
+          ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+          : state.level >= 6
+            ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+            : getActiveIndicesForLevel(state.level);
+        const isUnlockChange =
+          nextIndices.length !== state.activeIndices.length ||
+          nextIndices.some((idx, i) => idx !== state.activeIndices[i]);
+        if (isUnlockChange) {
+          const isBottomUnlock = state.level >= 11 && nextIndices.length >= TOTAL_SLOTS;
+          state.isPaused = true;
+          clearTimeout(state.spawnTimer);
+          state.holes.forEach(h => resetHoleVisual(h));
+
+          playRowUnlockOverlay(isBottomUnlock ? 'bottom' : 'top');
+          applyVisibleSlots(nextIndices, true);
+          // 演出（4.2秒）が完全に消えてから次の文字を出し始め、解放穴の色も通常に戻す
+          setTimeout(() => {
+            if (!state.isPlaying) return;
+            state.holes.forEach(h => h.slot.classList.remove('slot-unlock'));
+            state.isPaused = false;
+            scheduleNextSpawn(350);
+          }, 4300);
+        }
+        if (diff.maxConcurrent > prevMaxConcurrent) {
+          const r = levelEl.getBoundingClientRect();
+          showPopup(r.left + r.width / 2, r.bottom + 14, `同時最大 ${diff.maxConcurrent}個!`, 'text-amber-300');
         }
       }
-
-      setTimeout(() => {
-        resetHoleVisual(hole);
-      }, 720);
     }
 
     function handleHit(index, clientX, clientY) {
       if (!state.isPlaying || state.isPaused) return;
       const hole = state.holes[index];
-      if (!hole || !hole.enabled || !hole.active || hole.hit) return;
+      if (!hole || !hole.active || hole.hit) return;
 
       hole.hit = true;
       clearTimeout(hole.hideTimer);
       clearTimeout(hole.warnTimer);
       hole.boardEl.classList.remove('warning-shake');
 
-      const rect = hole.boardEl.getBoundingClientRect();
-      const x = clientX || (rect.left + rect.width / 2);
-      const y = clientY || (rect.top + rect.height / 2);
-
-      const isCorrect = (hole.word === TARGET_WORD);
-      showHammer(x, y, !isCorrect);
-      playHitSound();
-
-      if (isCorrect) {
+      const isTarget = hole.word === TARGET_WORD;
+      if (isTarget) {
         state.combo += 1;
-        state.levelFound += 1;
         state.levelCombo += 1;
-        state.maxCombo = Math.max(state.maxCombo, state.combo);
-        const gained = 100 + (state.combo - 1) * 50;
-        state.score += gained;
+        state.levelFound += 1;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
 
-        hole.boardEl.classList.add('hit-correct');
-        spawnConfetti(x, y, 12);
+        // Lv.11以降は基礎点・コンボボーナスともに2倍
+        const isHighTier = state.level >= 11;
+        const basePoints = isHighTier ? 200 : 100;
+        const comboStep = isHighTier ? 100 : 50;
+        const gain = basePoints + Math.min(state.combo - 1, 10) * comboStep;
+        state.score += gain;
+
+        showHammer(clientX, clientY, false);
+        playHitSound();
         playCorrectSound();
-        const correctMsg = (state.combo > 0 && state.combo % 5 === 0)
-          ? `${state.combo}れんぞく！すごい！`
-          : pickRandom(CORRECT_VOICES);
-        speak(correctMsg, 1.2, 1.15);
-
-        const label = state.combo >= 2 ? `${state.combo}連続! +${gained}` : `+${gained}`;
-        showPopup(x, y - 10, label, 'text-amber-500');
-
+        // 10コンボごとに特別な声で盛り上げる（話し終わるまで他の声をブロック）
+        if (state.combo > 0 && state.combo % 10 === 0) {
+          const specialMsg = pickNonRepeating(COMBO_SPECIAL_VOICES, 'combo')(state.combo);
+          speak(specialMsg, 1.15, 1.08, true);
+        } else {
+          speak(pickNonRepeating(CORRECT_VOICES, 'correct'), 1.06, 1.1);
+        }
+        hole.boardEl.classList.add('hit-correct');
+        spawnConfetti(clientX, clientY, 12);
+        const label = state.combo >= 2 ? `${state.combo}連続! +${gain}` : `+${gain}`;
+        showPopup(clientX, clientY - 12, label, 'text-amber-400');
         updateUI();
+
+        setTimeout(() => {
+          hideHole(hole, false);
+        }, 220);
         checkLevelUp();
-        setTimeout(() => hideHole(hole, false), 260);
       } else {
         state.combo = 0;
         state.levelCombo = 0;
         state.lives = Math.max(0, state.lives - 1);
 
+        showHammer(clientX, clientY, true);
+        playWrongSound();
+        speak(pickNonRepeating(WRONG_VOICES, 'wrong'), 0.94, 1.05);
         hole.boardEl.classList.add('hit-wrong');
+        showHoleErrorFeedback(hole, 'ミス! -1', state.lives <= 0);
         triggerShake();
         showFlash();
-        playWrongSound();
-        speak(pickRandom(WRONG_VOICES), 1.15, 0.95);
-        showHoleErrorFeedback(hole, 'ミス! -1');
-
         updateUI();
+
         if (state.lives <= 0) {
-          setTimeout(endGame, 380);
-        } else {
-          setTimeout(() => hideHole(hole, false), 340);
+          playGameOverSound();
+          endGame();
+          return;
         }
+
+        setTimeout(() => {
+          hideHole(hole, false);
+        }, 280);
       }
     }
 
-    // ==========================================
-    // ゲーム開始・終了
-    // ==========================================
-    function startGame() {
-      initAudio();
-      stopTutorialBgm();
-      clearTutorialTimers();
-      clearTimeout(state.spawnTimer);
-      tutorialGameOverOverlay.classList.add('hidden');
-      state.holes.forEach(h => resetHoleVisual(h));
-
-      state.isPlaying = true;
-      state.isPaused = false;
-      state.score = 0;
-      state.combo = 0;
-      state.levelFound = 0;
-      state.levelCombo = 0;
-      state.maxCombo = 0;
-      state.lives = INITIAL_LIVES;
-      state.level = 1;
-
-      const diff = getDifficultyForLevel(1);
-      state.maxConcurrent = diff.maxConcurrent;
-      state.stayDuration = diff.stayDuration;
-
-      tutorialTopBox.classList.add('hidden');
-      tutorialBottomBox.classList.add('hidden');
-      gameOverScreen.classList.add('hidden');
-      gameClearScreen.classList.add('hidden');
-      newRecordBadge.classList.add('hidden');
-      clearNewRecordBadge.classList.add('hidden');
-
-      applyVisibleSlots(getActiveIndicesForLevel(1));
-      updatePlayfieldTint();
-      updateUI();
-
-      speak('スタート！', 1.25, 1.2);
-      startBgm();
-      state.spawnTimer = setTimeout(spawnOneMole, 500);
-    }
-
-    function clearGame() {
+    function gameClear() {
       state.isPlaying = false;
       state.isPaused = false;
       stopBgm();
@@ -1766,25 +1645,14 @@
 
       const isNewBest = saveScoreToRanking(state.score, state.level);
       window.submitOnlineScore?.(state.score, state.level);
+      updateUI();
 
       clearFinalScoreEl.textContent = state.score.toLocaleString();
-      clearFinalComboEl.textContent = state.maxCombo;
-      if (isNewBest) {
-        clearNewRecordBadge.classList.remove('hidden');
-      } else {
-        clearNewRecordBadge.classList.add('hidden');
-      }
+      clearFinalComboEl.textContent = String(state.maxCombo);
+      clearNewRecordBadge.classList.toggle('hidden', !isNewBest);
       gameClearScreen.classList.remove('hidden');
-
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2;
-      spawnConfetti(cx, cy, 36);
-      setTimeout(() => spawnConfetti(cx - 80, cy - 40, 24), 220);
-      setTimeout(() => spawnConfetti(cx + 80, cy - 40, 24), 420);
-
-      updateUI();
       playClearSound();
-      speak('おめでとう！全レベルクリアだよ！', 1.0, 1.15);
+      speak('おめでとう！ぜんレベルクリア！', 1.08, 1.02);
     }
 
     function endGame() {
@@ -1792,45 +1660,90 @@
       state.isPaused = false;
       stopBgm();
       clearTimeout(state.spawnTimer);
-      state.holes.forEach(h => resetHoleVisual(h));
 
       const isNewBest = saveScoreToRanking(state.score, state.level);
       window.submitOnlineScore?.(state.score, state.level);
-
-      finalScoreEl.textContent = state.score.toLocaleString();
-      finalLevelEl.textContent = `Lv.${state.level}`;
-      if (isNewBest) {
-        newRecordBadge.classList.remove('hidden');
-      } else {
-        newRecordBadge.classList.add('hidden');
-      }
-      gameOverScreen.classList.remove('hidden');
-
       updateUI();
+
+      // ゲームオーバー音を即座に流して、原因（「ミス! -1」「みのがし! -1」）を見せながら数秒待つ
       playGameOverSound();
-      speak('ゲームオーバー！またちょうせんしてね！', 0.95, 1.05);
+      setTimeout(() => {
+        state.holes.forEach(h => {
+          resetHoleVisual(h);
+          h.slot.querySelectorAll('.hole-badge').forEach(b => b.remove());
+        });
+        finalScoreEl.textContent = state.score.toLocaleString();
+        finalLevelEl.textContent = `Lv.${state.level}`;
+        newRecordBadge.classList.toggle('hidden', !isNewBest);
+        gameOverScreen.classList.remove('hidden');
+        speak('ゲームオーバー。またチャレンジしてね！', 0.96, 1.02);
+      }, 2400);
     }
 
     function returnToTitle() {
-      gameOverScreen.classList.add('hidden');
-      gameClearScreen.classList.add('hidden');
       state.isPlaying = false;
       state.isPaused = false;
       stopBgm();
       clearTimeout(state.spawnTimer);
+      gameOverScreen.classList.add('hidden');
+      gameClearScreen.classList.add('hidden');
       state.holes.forEach(h => resetHoleVisual(h));
-
-      state.level = 1;
-      applyVisibleSlots(getActiveIndicesForLevel(1));
-      updatePlayfieldTint();
+      applyVisibleSlots(getActiveIndicesForLevel(1), false);
       updateUI();
       runTutorialLoop();
+    }
+
+    function startGame() {
+      initAudio();
+      tutorialAudioUnlocked = true;
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const warm = new SpeechSynthesisUtterance(' ');
+          warm.lang = 'ja-JP';
+          warm.volume = 0;
+          window.speechSynthesis.speak(warm);
+        } catch (e) {}
+      }
+      if (tapForVoiceHint) tapForVoiceHint.classList.add('hidden');
+      clearTutorialTimers();
+      stopTutorialBgm();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+
+      gameOverScreen.classList.add('hidden');
+      gameClearScreen.classList.add('hidden');
+      tutorialTopBox.classList.add('hidden');
+      tutorialBottomBox.classList.add('hidden');
+      tutorialGameOverOverlay.classList.add('hidden');
+
+      state.isPlaying = true;
+      state.isPaused = false;
+      state.score = 0;
+      state.combo = 0;
+      state.level = 1;
+      state.levelFound = 0;
+      state.levelCombo = 0;
+      state.maxCombo = 0;
+      state.lives = INITIAL_LIVES;
+      const diff = getDifficultyForLevel(1);
+      state.maxConcurrent = diff.maxConcurrent;
+      state.stayDuration = diff.stayDuration;
+
+      state.holes.forEach(h => resetHoleVisual(h));
+      applyVisibleSlots(getActiveIndicesForLevel(1), false);
+      updatePlayfieldTint();
+      updateUI();
+
+      startBgm();
+      scheduleNextSpawn(450);
     }
 
     // イベント登録
     startBtn.addEventListener('click', startGame);
     retryBtn.addEventListener('click', startGame);
-    clearRetryBtn.addEventListener('click', startGame);
+    clearRetryBtn?.addEventListener('click', startGame);
     backToTitleBtn.addEventListener('click', returnToTitle);
     openRankingFromGameOverBtn.addEventListener('click', () => {
       returnToTitle();
@@ -1840,23 +1753,12 @@
         rankingToggleBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 60);
     });
-    // チュートリアル中に画面をタップしたときに音声・効果音をアンロックして現在のステップを喋る
+    // チュートリアル中に画面をタップしたときに音声・効果音をアンロック
     const unlockTutorialAudio = () => {
       tutorialAudioUnlocked = true;
       initAudio();
       if (!state.isPlaying && !state.isMuted) {
         startTutorialBgm();
-        const currentStep = tutorialStepBadge.textContent || '';
-        const currentText = tutorialText.textContent.trim();
-        const explanationMap = {
-          'STEP 1 / 5': 'でてきた しゅうちょう だけを たたいてスコアをかせごう！',
-          'STEP 2 / 5': 'れんぞくで せいかいすると コンボがつながり、こうとくてんになるよ！',
-          'STEP 3 / 5': 'ちがうもじを たたくと ライフがひとつへるよ！',
-          'STEP 4 / 5': 'しゅうちょうを みのがしても、ライフがひとつへるからちゅうい！',
-          'STEP 5 / 5': 'ライフがゼロになると ゲームオーバー。ごこみつけるか さんコンボで レベルアップするよ！'
-        };
-        const voice = explanationMap[currentStep] || currentText;
-        if (voice) speak(voice, 1.05, 1.05);
       }
     };
     document.body.addEventListener('pointerdown', unlockTutorialAudio, { once: true });
@@ -1882,9 +1784,44 @@
       }
     });
 
+    // 画面を消した・バックグラウンドに移った時に音・BGMを完全に止める
+    function pauseAllAudioForBackground() {
+      stopBgm();
+      stopTutorialBgm();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      }
+    }
+
+    function resumeAudioFromBackground() {
+      if (state.isMuted) return;
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      if (state.isPlaying) {
+        startBgm();
+      } else if (tutorialAudioUnlocked) {
+        startTutorialBgm();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        pauseAllAudioForBackground();
+      } else {
+        resumeAudioFromBackground();
+      }
+    });
+
+    window.addEventListener('pagehide', pauseAllAudioForBackground);
+
     // 初期化
     loadScores();
     buildGrid();
+    applyVisibleSlots(getActiveIndicesForLevel(1), false);
     updateUI();
     initAudio();
     runTutorialLoop();
