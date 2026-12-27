@@ -1157,6 +1157,26 @@
     let tutorialAudioUnlocked = false;
     let isSpecialVoicePlaying = false;
     let specialVoiceUnlockTimer = null;
+    let cachedJaVoice = null;
+
+    // Android Chrome向けに日本語ボイスを事前取得してキャッシュ
+    function loadJaVoice() {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices || voices.length === 0) return;
+        cachedJaVoice =
+          voices.find(v => v.lang === 'ja-JP' || v.lang === 'ja_JP') ||
+          voices.find(v => (v.lang || '').toLowerCase().startsWith('ja')) ||
+          null;
+      } catch (e) {}
+    }
+    if ('speechSynthesis' in window) {
+      loadJaVoice();
+      if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+        window.speechSynthesis.onvoiceschanged = loadJaVoice;
+      }
+    }
 
     const CORRECT_VOICES = [
       'ナイス！', 'すごい！', 'いいぞ！', 'やった！', 'バッチリ！',
@@ -1298,10 +1318,14 @@
       if (state?.isMuted || !text || !('speechSynthesis' in window)) return;
       if (isSpecialVoicePlaying && !isPriority) return;
       try {
-        window.speechSynthesis.cancel();
+        if (!cachedJaVoice) loadJaVoice();
         clearTimeout(specialVoiceUnlockTimer);
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'ja-JP';
+        if (cachedJaVoice) u.voice = cachedJaVoice;
         // 毎回少しずつ声の高さ・速さを変えて単調さを解消
         const jitterPitch = (Math.random() - 0.5) * 0.24;
         const jitterRate = (Math.random() - 0.5) * 0.14;
@@ -1316,10 +1340,18 @@
           };
           u.onend = release;
           u.onerror = release;
-          // iOS/iPad Safariでonendが発火しない場合の安全タイマー
+          // iOS/iPad Safari・Androidでonendが発火しない場合の安全タイマー
           specialVoiceUnlockTimer = setTimeout(release, Math.max(2200, text.length * 220));
         }
-        window.speechSynthesis.speak(u);
+        // Android Chromeでcancel直後のspeakが無視されるのを防ぐ
+        setTimeout(() => {
+          try {
+            window.speechSynthesis.resume?.();
+            window.speechSynthesis.speak(u);
+          } catch (e) {
+            if (isPriority) isSpecialVoicePlaying = false;
+          }
+        }, 25);
       } catch (e) {
         if (isPriority) isSpecialVoicePlaying = false;
       }
@@ -1698,19 +1730,18 @@
       tutorialAudioUnlocked = true;
       if ('speechSynthesis' in window) {
         try {
-          window.speechSynthesis.cancel();
-          const warm = new SpeechSynthesisUtterance(' ');
+          loadJaVoice();
+          window.speechSynthesis.resume?.();
+          const warm = new SpeechSynthesisUtterance('スタート');
           warm.lang = 'ja-JP';
-          warm.volume = 0;
+          if (cachedJaVoice) warm.voice = cachedJaVoice;
+          warm.volume = 0.01;
           window.speechSynthesis.speak(warm);
         } catch (e) {}
       }
       if (tapForVoiceHint) tapForVoiceHint.classList.add('hidden');
       clearTutorialTimers();
       stopTutorialBgm();
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
 
       gameOverScreen.classList.add('hidden');
       gameClearScreen.classList.add('hidden');
