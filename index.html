@@ -1732,7 +1732,15 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         if (!audioCtx) audioCtx = new AudioCtx();
-        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        // iOS / Android の自動再生ロックを確実に解除する無音バッファ再生
+        const buffer = audioCtx.createBuffer(1, 1, 22050);
+        const source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audioCtx.destination);
+        source.start(0);
       } catch (e) {}
     }
 
@@ -1814,7 +1822,8 @@
       try {
         if (!cachedJaVoice) loadJaVoice();
         clearTimeout(specialVoiceUnlockTimer);
-        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        // Android Chromeでcancel直後にspeakが無視されないよう、speaking中のみcancelする
+        if (window.speechSynthesis.speaking) {
           window.speechSynthesis.cancel();
         }
         const u = new SpeechSynthesisUtterance(text);
@@ -1837,15 +1846,9 @@
           // iOS/iPad Safari・Androidでonendが発火しない場合の安全タイマー
           specialVoiceUnlockTimer = setTimeout(release, Math.max(2200, text.length * 220));
         }
-        // Android Chromeでcancel直後のspeakが無視されるのを防ぐ
-        setTimeout(() => {
-          try {
-            window.speechSynthesis.resume?.();
-            window.speechSynthesis.speak(u);
-          } catch (e) {
-            if (isPriority) isSpecialVoicePlaying = false;
-          }
-        }, 25);
+        // Android Chromeのブロック回避のため、setTimeoutを挟まず同期的にspeakを実行
+        window.speechSynthesis.resume?.();
+        window.speechSynthesis.speak(u);
       } catch (e) {
         if (isPriority) isSpecialVoicePlaying = false;
       }
@@ -2235,7 +2238,8 @@
           const warm = new SpeechSynthesisUtterance('スタート');
           warm.lang = 'ja-JP';
           if (cachedJaVoice) warm.voice = cachedJaVoice;
-          warm.volume = 0.01;
+          warm.volume = 0;
+          warm.rate = 2.0;
           window.speechSynthesis.speak(warm);
         } catch (e) {}
       }
