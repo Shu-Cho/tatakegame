@@ -21,6 +21,9 @@
       padding: 0;
       width: 100%;
       min-height: 100dvh;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
       background-color: #16181c;
       color: #f3f4f6;
       font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', sans-serif;
@@ -29,6 +32,7 @@
     /* プレイフィールド（元のクリーム色背景＋レベルアップ時のほのかな色味変化） */
     .playfield-bg {
       background-color: #f4ead6;
+      touch-action: manipulation;
       transition: background-color 1.2s ease;
     }
     .playfield-bg.tint-0 { background-color: #f4ead6; }
@@ -130,16 +134,88 @@
       border-color: #facc15;
     }
 
-    /* チュートリアル用：ライフ減少の矢印ハイライト */
-    @keyframes lifeArrowBounce {
-      0%, 100% { transform: translateX(0); opacity: 1; }
-      50% { transform: translateX(6px); opacity: 0.75; }
+    /* チュートリアル用：看板自体を丸（枠）で囲む強調演出 */
+    @keyframes signCirclePulse {
+      0%, 100% {
+        box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.98), 0 0 0 9px rgba(250, 204, 21, 0.38), 0 0 18px rgba(250, 204, 21, 0.85);
+        transform: scale(1.04);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(250, 204, 21, 1), 0 0 0 13px rgba(250, 204, 21, 0.25), 0 0 26px rgba(250, 204, 21, 1);
+        transform: scale(1.08);
+      }
+    }
+    @keyframes signCircleWrongPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.98), 0 0 0 9px rgba(244, 63, 94, 0.38), 0 0 18px rgba(244, 63, 94, 0.85);
+        transform: scale(1.04);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(244, 63, 94, 1), 0 0 0 13px rgba(244, 63, 94, 0.25), 0 0 26px rgba(244, 63, 94, 1);
+        transform: scale(1.08);
+      }
+    }
+    .signboard.sign-circle-focus .signboard-face {
+      border-color: #f59e0b;
+      border-radius: 9999px;
+      animation: signCirclePulse 0.45s ease-in-out infinite;
+    }
+    .signboard.sign-circle-wrong .signboard-face {
+      border-color: #e11d48;
+      border-radius: 9999px;
+      animation: signCircleWrongPulse 0.45s ease-in-out infinite;
+    }
+    /* 残りライフが少ない時の画面（プレイフィールド）周囲の赤演出 */
+    .playfield-danger-2 {
+      border-color: #f43f5e !important;
+      box-shadow:
+        inset 0 0 26px rgba(244, 63, 94, 0.55),
+        0 0 0 3px rgba(244, 63, 94, 0.75),
+        0 0 22px rgba(244, 63, 94, 0.45);
+    }
+    @keyframes lifeArrowBlink {
+      0%, 100% { opacity: 1; transform: translateX(0); }
+      50% { opacity: 0.25; transform: translateX(4px); }
     }
     .life-arrow-hint {
-      animation: lifeArrowBounce 0.5s ease-in-out infinite;
+      animation: lifeArrowBlink 0.55s ease-in-out infinite;
     }
-    .lives-highlight {
-      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.9), 0 0 16px rgba(244, 63, 94, 0.75);
+      50% {
+        border-color: #fda4af;
+        box-shadow:
+          inset 0 0 10px rgba(225, 29, 72, 0.15),
+          0 0 0 2px rgba(244, 63, 94, 0.25),
+          0 0 6px rgba(244, 63, 94, 0.15);
+      }
+    }
+    .playfield-danger-1 {
+      animation: screenDangerBlink 0.75s ease-in-out infinite;
+    }
+
+    /* レベルアップ時の左上Lvピルの弾み・発光 */
+    @keyframes levelPillPop {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.8); background-color: rgba(35, 38, 43, 0.9); }
+      35% { transform: scale(1.32); box-shadow: 0 0 0 8px rgba(251, 191, 36, 0), 0 0 22px rgba(251, 191, 36, 0.95); background-color: #f59e0b; border-color: #fef08a; }
+      70% { transform: scale(0.95); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); background-color: rgba(35, 38, 43, 0.9); }
+    }
+    .level-pill-pop {
+      animation: levelPillPop 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* レベルアップ時の上部バナー（レベル表示段に収まり、ライフ・看板にかぶらない位置） */
+    @keyframes levelUpBannerAnim {
+      0% { opacity: 0; transform: scale(0.75); }
+      18% { opacity: 1; transform: scale(1.06); }
+      75% { opacity: 1; transform: scale(1.0); }
+      100% { opacity: 0; transform: scale(0.95); }
+    }
+    .levelup-banner {
+      position: relative;
+      display: inline-flex;
+      pointer-events: none;
+      z-index: 40;
+      animation: levelUpBannerAnim 1.2s cubic-bezier(0.18, 0.9, 0.32, 1.2) forwards;
     }
 
     /* 看板のクリッピングマスク（穴の口より下は隠す） */
@@ -333,6 +409,8 @@
       pointer-events: none;
       z-index: 60;
       font-weight: 900;
+      line-height: 1.05;
+      text-align: center;
       -webkit-text-stroke: 2px #ffffff;
       paint-order: stroke fill;
       text-shadow: 0 3px 6px rgba(0, 0, 0, 0.5), 0 0 2px #181a1d;
@@ -450,17 +528,22 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 220vmax;
-      height: 220vmax;
+      width: 140vmax;
+      height: 140vmax;
       background: repeating-conic-gradient(
         from 0deg,
-        rgba(251, 191, 36, 0.10) 0deg 10deg,
-        rgba(244, 114, 182, 0.06) 10deg 20deg,
+        rgba(251, 191, 36, 0.08) 0deg 10deg,
+        rgba(244, 114, 182, 0.05) 10deg 20deg,
         transparent 20deg 30deg
       );
       transform: translate(-50%, -50%);
-      animation: introSpin 18s linear infinite;
+      will-change: transform;
+      animation: introSpin 24s linear infinite;
       pointer-events: none;
+    }
+    #introSplash.hidden .intro-sunburst,
+    #introSplash.splash-hide .intro-sunburst {
+      animation: none;
     }
     @keyframes introSpin {
       from { transform: translate(-50%, -50%) rotate(0deg); }
@@ -612,13 +695,13 @@
         </div>
       </div>
 
-      <!-- 2行目：しゅうちょう（ふたまわり大きい）＋「を探せ」は改行表示 -->
+      <!-- 2行目：しゅうちょう（ふたまわり大きい）＋「を叩け」は改行表示 -->
       <div class="intro-line-2 w-full flex flex-col items-center justify-center gap-6 sm:gap-8">
         <span class="intro-fancy-syucho text-[clamp(3.2rem,15.5vw,5.8rem)] font-black leading-none whitespace-nowrap">
           しゅうちょう
         </span>
         <span class="intro-fancy-sagase text-[clamp(2.3rem,10.5vw,4rem)] font-black leading-none whitespace-nowrap">
-          を探せ
+          を叩け
         </span>
       </div>
 
@@ -647,34 +730,25 @@
   <!-- メインコンテナ -->
   <div class="w-full max-w-[440px] flex flex-col gap-3">
 
-    <!-- 1. ヘッダーカード -->
-    <header class="bg-[#23262b] border border-[#32363d] rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-lg">
-      <div class="flex items-center gap-3 min-w-0">
+    <!-- 1. ヘッダーカード（上下幅を抑えたコンパクト版） -->
+    <header class="bg-[#23262b] border border-[#32363d] rounded-2xl px-3 py-2 flex items-center justify-between gap-2.5 shadow-lg">
+      <div class="flex items-center gap-2.5 min-w-0">
         <!-- オレンジの角丸アイコン＋黒ハンマーSVG -->
-        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-md">
-          <svg viewBox="0 0 24 24" class="w-7 h-7 fill-[#181a1d]" xmlns="http://www.w3.org/2000/svg">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-md">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 fill-[#181a1d]" xmlns="http://www.w3.org/2000/svg">
             <path d="M14.7 3.3a1 1 0 0 0-1.4 0l-2 2-1.6-1.6a1 1 0 0 0-1.4 0L6.9 5.1a1 1 0 0 0 0 1.4l1.6 1.6-5.2 5.2a1 1 0 0 0 0 1.4l1.4 1.4a1 1 0 0 0 1.4 0l5.2-5.2 2.3 2.3a1 1 0 0 0 1.4 0l4.3-4.3a1 1 0 0 0 0-1.4l-4.6-4.2z"/>
           </svg>
         </div>
 
-        <div class="min-w-0">
-          <div class="inline-flex items-center bg-amber-500/95 text-[#181a1d] text-[10px] font-black px-2 py-0.5 rounded-full mb-1">
-            集中力ゲーム
-          </div>
-          <p class="text-[11px] text-gray-300 font-medium leading-tight">
-            「しゅうちょう」だけを叩け！
-          </p>
-          <h1 class="text-[15px] sm:text-base font-black text-white leading-snug mt-0.5">
-            しゅうちゅうして<br />
-            <span class="inline-block bg-gradient-to-r from-amber-400 to-orange-500 text-[#181a1d] px-1.5 py-0.5 rounded-md shadow-sm mr-0.5 leading-none">しゅうちょう</span>を叩け
-          </h1>
-        </div>
+        <h1 class="text-[14px] sm:text-[15px] font-black text-white leading-tight truncate">
+          しゅうちゅうして<span class="inline-block bg-gradient-to-r from-amber-400 to-orange-500 text-[#181a1d] px-1.5 py-0.5 rounded-md shadow-sm mx-0.5 leading-none">しゅうちょう</span>を叩け
+        </h1>
       </div>
 
       <!-- サウンドミュート切り替えボタン -->
-      <button id="muteBtn" type="button" class="h-10 px-3 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 flex items-center justify-center gap-1.5 text-emerald-300 shrink-0 transition active:scale-95" title="音声・BGM オン/オフ">
-        <span id="muteIcon" class="text-base leading-none">🔊</span>
-        <span id="muteLabel" class="text-[11px] font-black tracking-wide leading-none">ON</span>
+      <button id="muteBtn" type="button" class="h-8 px-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 flex items-center justify-center gap-1 text-emerald-300 shrink-0 transition active:scale-95" title="音声・BGM オン/オフ">
+        <span id="muteIcon" class="text-sm leading-none">🔊</span>
+        <span id="muteLabel" class="text-[10px] font-black tracking-wide leading-none">ON</span>
       </button>
     </header>
 
@@ -700,26 +774,29 @@
       </div>
     </div>
 
-    <!-- スタート画面（チュートリアル）用：プレイフィールド外の大きな「チュートリアル」見出し -->
-    <div id="tutorialTopBox" class="hidden w-full">
-      <div class="bg-gradient-to-r from-amber-400 to-orange-500 text-[#181a1d] rounded-xl px-4 py-2 shadow-lg text-center w-full">
-        <div class="text-lg sm:text-xl font-black tracking-widest leading-none">チュートリアル</div>
-      </div>
-    </div>
-
-    <!-- 4. プレイフィールド（クリーム色背景＋固定3×5グリッド） -->
-    <main id="playfield" class="playfield-bg tint-0 relative w-full rounded-2xl border border-[#32363d] shadow-inner px-3 sm:px-4 pt-2.5 pb-3 overflow-hidden">
-
-      <!-- ゲーム画面の一番上に組み込んだライフバー -->
-      <div class="relative z-30 flex items-center justify-end gap-2 mb-2">
-        <div id="lifeArrowHint" class="hidden life-arrow-hint inline-flex items-center gap-1.5 bg-rose-500 text-white text-lg sm:text-xl font-black px-3 py-1 rounded-full shadow-lg whitespace-nowrap">
-          <span>ライフ-1</span><span>▶</span>
-        </div>
-        <div id="livesPill" class="bg-[#23262b] border-2 border-rose-500/50 rounded-full px-4 py-1.5 flex items-center gap-2.5 shadow-sm transition-shadow">
-          <span class="text-base sm:text-lg font-black text-rose-400">ライフ</span>
-          <div id="livesEl" class="flex items-center gap-1 text-2xl sm:text-3xl leading-none">
-            <span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span>
+    <!-- 4. プレイフィールド -->
+    <main id="playfield" class="playfield-bg tint-0 relative rounded-2xl border-2 border-[#3a362f] p-2.5 sm:p-3 shadow-inner overflow-hidden">
+      <!-- ライフ表示（上段）＋レベル＆レベルアップ表示（1つ下の段） -->
+      <div id="playfieldTopBar" class="relative z-30 flex flex-col gap-1.5 pb-1 mb-1">
+        <!-- 上段：ライフ表示 -->
+        <div class="flex items-center justify-end gap-2">
+          <div id="lifeArrowHint" class="hidden life-arrow-hint inline-flex items-center justify-center bg-rose-500 text-white text-xl sm:text-2xl font-black px-2.5 py-1 rounded-full shadow-lg shrink-0">
+            <span>→</span>
           </div>
+          <div id="livesPill" class="bg-[#23262b] border-2 border-rose-500/50 rounded-full px-3.5 py-1.5 flex items-center gap-2 shadow-sm transition-shadow">
+            <span class="text-sm sm:text-base font-black text-rose-400">ライフ</span>
+            <div id="livesEl" class="flex items-center gap-0.5 text-xl sm:text-2xl leading-none">
+              <span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span><span>❤️</span>
+            </div>
+          </div>
+        </div>
+        <!-- 下段：レベル＆レベルアップ表記 -->
+        <div id="playfieldLevelRow" class="flex items-center justify-between gap-2 min-h-[34px]">
+          <div id="playfieldLevelPill" class="bg-[#23262b]/95 border-2 border-amber-400/60 rounded-full px-3.5 py-1 flex items-center gap-1.5 shadow-sm shrink-0">
+            <span class="text-xs font-bold text-amber-300">Lv.</span>
+            <span id="playfieldLevelEl" class="text-base sm:text-lg font-black text-white tabular-nums leading-none">1</span>
+          </div>
+          <div id="levelUpSlot" class="flex items-center justify-end flex-1 min-w-0"></div>
         </div>
       </div>
 
@@ -740,19 +817,22 @@
         </button>
       </div>
 
-      <div id="holesGrid" class="relative w-full grid grid-cols-3 grid-rows-5 gap-x-2 sm:gap-x-3 gap-y-1">
-        <!-- JavaScriptで15スロット（row 1〜5）を生成 -->
-
-        <!-- チュートリアル用：上の穴3個分のエリア（row 1）に大きな説明文（タイピング表示） -->
-        <div id="tutorialInlineBox" class="hidden absolute top-0 left-0 right-0 min-h-[20%] z-30 flex items-center justify-center p-1 pointer-events-none">
-          <div class="bg-white/95 border-[3px] border-[#2d3748] rounded-xl px-3.5 py-2.5 shadow-lg text-center w-full transition-colors duration-300">
+      <!-- 3×5の穴グリッド（常に固定で配置） -->
+      <div id="holesGrid" class="relative z-10 grid grid-cols-3 gap-x-2 gap-y-1.5 min-h-[430px] sm:min-h-[455px]">
+        <!-- チュートリアル用：上の穴3個分のエリア（row 1）に大きな説明文（タイピング表示）＋その下に「チュートリアル」ラベル -->
+        <div id="tutorialInlineBox" class="hidden absolute top-0 left-0 right-0 z-30 flex flex-col items-center justify-start gap-1.5 p-1 pointer-events-none">
+          <div class="bg-white/95 border-[3px] border-[#2d3748] rounded-xl px-3.5 py-2 shadow-lg text-center w-full transition-colors duration-300">
             <div class="flex items-center justify-center mb-1">
               <span id="tutorialStepBadge" class="inline-flex items-center justify-center bg-[#2d3748] text-amber-400 text-xs font-black px-2.5 py-0.5 rounded-full">
                 STEP 1 / 5
               </span>
             </div>
-            <p id="tutorialText" class="text-[clamp(1.25rem,5.2vw,1.65rem)] font-black text-[#1f2937] leading-tight min-h-[2.4em] w-full text-left inline-block whitespace-pre-line">
+            <p id="tutorialText" class="text-[clamp(1.15rem,4.8vw,1.5rem)] font-black text-[#1f2937] leading-snug h-[3.1em] overflow-hidden w-full text-left block whitespace-pre-line">
             </p>
+          </div>
+          <!-- 説明文と穴の間に配置する「チュートリアル」表示 -->
+          <div id="tutorialTopBox" class="inline-flex items-center justify-center bg-amber-400 text-[#181a1d] text-base sm:text-lg font-black px-6 py-1.5 rounded-full tracking-[0.18em] shadow-md border-2 border-[#2d3748]/25">
+            <span>チュートリアル</span>
           </div>
         </div>
 
@@ -1041,9 +1121,13 @@
     const rowUnlockKicker = document.getElementById('rowUnlockKicker');
     const rowUnlockTitle = document.getElementById('rowUnlockTitle');
     const playfieldEl = document.getElementById('playfield');
+    const playfieldTopBar = document.getElementById('playfieldTopBar');
+    const levelUpSlot = document.getElementById('levelUpSlot');
     const holesGridEl = document.getElementById('holesGrid');
     const scoreEl = document.getElementById('scoreEl');
     const levelEl = document.getElementById('levelEl');
+    const playfieldLevelPill = document.getElementById('playfieldLevelPill');
+    const playfieldLevelEl = document.getElementById('playfieldLevelEl');
     const comboEl = document.getElementById('comboEl');
     const bestScoreEl = document.getElementById('bestScoreEl');
     const livesEl = document.getElementById('livesEl');
@@ -1255,7 +1339,7 @@
       hole.active = false;
       hole.hit = false;
       hole.word = '';
-      hole.boardEl.classList.remove('up', 'down', 'hit-correct', 'hit-wrong', 'warning-shake');
+      hole.boardEl.classList.remove('up', 'down', 'hit-correct', 'hit-wrong', 'warning-shake', 'sign-circle-focus', 'sign-circle-wrong');
       hole.ovalEl.classList.remove('ring-error', 'ring-focus');
     }
 
@@ -1268,37 +1352,67 @@
     function updateUI() {
       scoreEl.textContent = state.score.toLocaleString();
       levelEl.textContent = `Lv.${state.level}`;
+      if (playfieldLevelEl) playfieldLevelEl.textContent = String(state.level);
       comboEl.textContent = String(state.combo);
       bestScoreEl.textContent = state.bestScore.toLocaleString();
       livesEl.innerHTML = Array.from({ length: INITIAL_LIVES }, (_, i) => (i < state.lives ? '<span>❤️</span>' : '<span class="opacity-25">🖤</span>')).join('');
+      if (playfieldEl) {
+        playfieldEl.classList.toggle('playfield-danger-2', state.isPlaying && state.lives === 2);
+        playfieldEl.classList.toggle('playfield-danger-1', state.isPlaying && state.lives === 1);
+      }
       updatePlayfieldTint();
     }
 
     // エフェクト
     function showHammer(x, y, isWrong = false) {
-      const el = document.createElement('div');
-      el.className = 'hammer-fx';
-      el.style.left = `${x}px`;
-      el.style.top = `${y}px`;
-      el.innerHTML = `<svg viewBox="0 0 64 64" class="w-full h-full"><rect x="30" y="28" width="8" height="30" rx="3" fill="#8b5e34" stroke="#3c200d" stroke-width="2"/><rect x="10" y="10" width="44" height="22" rx="8" fill="${isWrong ? '#ef4444' : '#f59e0b'}" stroke="#2d3748" stroke-width="3"/><circle cx="14" cy="21" r="6" fill="#fef08a" opacity="0.65"/><circle cx="50" cy="21" r="6" fill="#fef08a" opacity="0.65"/></svg>`;
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 340);
-      const ring = document.createElement('div');
-      ring.className = isWrong ? 'shockwave-ring wrong' : 'shockwave-ring';
-      ring.style.left = `${x}px`;
-      ring.style.top = `${y}px`;
-      document.body.appendChild(ring);
-      setTimeout(() => ring.remove(), 400);
+      const wave = document.createElement('div');
+      wave.className = `shockwave-ring${isWrong ? ' wrong' : ''}`;
+      wave.style.left = `${x}px`;
+      wave.style.top = `${y}px`;
+      document.body.appendChild(wave);
+      setTimeout(() => wave.remove(), 400);
+
+      const hammer = document.createElement('div');
+      hammer.className = 'hammer-fx';
+      hammer.style.left = `${x}px`;
+      hammer.style.top = `${y}px`;
+      const headColor = isWrong ? '#ef4444' : '#fbbf24';
+      const capColor = isWrong ? '#991b1b' : '#d97706';
+      hammer.innerHTML = `
+        <svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect x="44" y="34" width="10" height="38" rx="4" transform="rotate(-18 49 53)" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
+          <rect x="14" y="16" width="44" height="24" rx="8" transform="rotate(-18 36 28)" fill="${headColor}" stroke="#451a03" stroke-width="2.5"/>
+          <ellipse cx="18" cy="34" rx="5" ry="12" transform="rotate(-18 18 34)" fill="${capColor}" stroke="#451a03" stroke-width="2"/>
+          <ellipse cx="54" cy="22" rx="5" ry="12" transform="rotate(-18 54 22)" fill="${capColor}" stroke="#451a03" stroke-width="2"/>
+        </svg>
+      `;
+      document.body.appendChild(hammer);
+      setTimeout(() => hammer.remove(), 340);
     }
 
-    function showPopup(x, y, text, colorClass = 'text-amber-400') {
+    function showPopup(x, y, text, colorClass = 'text-amber-400', customFontSize = '') {
       const el = document.createElement('div');
       el.className = `popup-fx text-lg sm:text-xl ${colorClass}`;
       el.style.left = `${x}px`;
-      el.style.top = `${y}px`;
-      el.textContent = text;
+      el.style.top = `${y - 16}px`;
+      if (customFontSize) {
+        el.style.fontSize = customFontSize;
+      }
+      el.innerHTML = String(text).replace(/\n/g, '<br>');
       document.body.appendChild(el);
       setTimeout(() => el.remove(), 1460);
+    }
+
+    function getScorePopupStyle(comboCount) {
+      const isMax = comboCount >= 11;
+      const step = Math.min(Math.max(comboCount - 1, 0), 10);
+      const sizeRem = (1.15 + step * 0.08).toFixed(2);
+      const colorClass = isMax
+        ? 'text-rose-500 drop-shadow-[0_0_12px_rgba(251,191,36,0.95)]'
+        : comboCount >= 7
+          ? 'text-amber-400'
+          : 'text-orange-600';
+      return { isMax, fontSize: `${sizeRem}rem`, colorClass };
     }
 
     function spawnConfetti(x, y, count = 14) {
@@ -1365,6 +1479,10 @@
         const shown = message.slice(0, i);
         tutorialText.innerHTML = `${shown.replace(/\n/g, '<br>')}<span class="typing-cursor"></span>`;
         if (i < message.length) {
+          const ch = message[i];
+          if (ch && ch !== '\n' && ch !== ' ') {
+            playTypingSound();
+          }
           i += 1;
           state.tutorialTimers.push(setTimeout(step, charDelayMs));
         } else if (onDone) {
@@ -1477,16 +1595,18 @@
               const h = setHoleUpImmediate(6, TARGET_WORD);
               if (h) {
                 h.ovalEl.classList.add('ring-focus');
-                // 叩くタイミングをゆっくり（1050ms）に調整
+                h.boardEl.classList.add('sign-circle-focus');
+                // 看板を丸で囲んで見せてから叩く
                 wait(1050, () => {
                   const r = h.boardEl.getBoundingClientRect();
                   const cx = r.left + r.width / 2;
                   const cy = r.top + r.height / 2;
-                  const gain = 100 + count * 50;
+                  const gain = 100;
                   demoScore += gain;
                   scoreEl.textContent = demoScore.toLocaleString();
                   showHammer(cx, cy, false);
                   h.ovalEl.classList.remove('ring-focus');
+                  h.boardEl.classList.remove('sign-circle-focus');
                   h.boardEl.classList.add('hit-correct');
                   spawnConfetti(cx, cy, 12);
                   showPopup(cx, cy, `+${gain}`, 'text-orange-600 text-2xl sm:text-3xl');
@@ -1523,10 +1643,12 @@
             const h = state.holes[idx];
             if (h) {
               h.ovalEl.classList.add('ring-focus');
-              wait(380, () => {
+              h.boardEl.classList.add('sign-circle-wrong');
+              wait(520, () => {
                 const r = h.boardEl.getBoundingClientRect();
                 showHammer(r.left + r.width / 2, r.top + r.height / 2, true);
                 h.ovalEl.classList.remove('ring-focus');
+                h.boardEl.classList.remove('sign-circle-wrong');
                 h.boardEl.classList.add('hit-wrong');
                 showHoleErrorFeedback(h, 'ミス! -1');
                 setTutorialLivesDisplay(INITIAL_LIVES - (step + 1), true);
@@ -1675,7 +1797,8 @@
                   demoScore += gain;
                   scoreEl.textContent = demoScore.toLocaleString();
                   comboEl.textContent = String(comboCount);
-                  showPopup(cx, cy, `+${gain}`, 'text-orange-600 text-2xl sm:text-3xl');
+                  const popStyle = getScorePopupStyle(comboCount);
+                  showPopup(cx, cy, popStyle.isMax ? `+${gain}\n<span class="text-[0.65em] tracking-wider">MAX!</span>` : `+${gain}`, popStyle.colorClass, popStyle.fontSize);
                   wait(240, () => {
                     hideHoleSmooth(targetIdx);
                     wait(920, () => busySlots.delete(targetIdx));
@@ -1731,40 +1854,50 @@
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        if (!audioCtx) audioCtx = new AudioCtx();
-        if (audioCtx.state === 'suspended') {
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+          // 初回のみ無音バッファでiOS/Androidの自動再生ロックを解除
+          const buffer = audioCtx.createBuffer(1, 1, 22050);
+          const source = audioCtx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(audioCtx.destination);
+          source.start(0);
+        } else if (audioCtx.state === 'suspended') {
           audioCtx.resume().catch(() => {});
         }
-        // iOS / Android の自動再生ロックを確実に解除する無音バッファ再生
-        const buffer = audioCtx.createBuffer(1, 1, 22050);
-        const source = audioCtx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(audioCtx.destination);
-        source.start(0);
       } catch (e) {}
     }
 
     function playTone(freq, duration = 0.12, type = 'sine', gainVal = 0.12, delay = 0) {
       if (state?.isMuted) return;
-      initAudio();
+      if (!audioCtx) initAudio();
       if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
       try {
-        const now = audioCtx.currentTime + delay;
+        const startTime = audioCtx.currentTime + delay;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(gainVal, now + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(gainVal, startTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + duration + 0.02);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
       } catch (e) {}
     }
 
     function playHitSound() { playTone(210, 0.08, 'triangle', 0.24, 0); playTone(120, 0.1, 'sine', 0.2, 0.02); }
+    function playTypingSound() {
+      // 柔らかく歯切れのいい、ウッドブロック／ポップクリック風の打鍵音
+      const baseFreq = 520 + Math.random() * 140;
+      playTone(baseFreq, 0.032, 'sine', 0.18, 0);
+      playTone(baseFreq * 1.6, 0.015, 'triangle', 0.09, 0.004);
+    }
     function playCorrectSound() { playTone(660, 0.1, 'triangle', 0.18, 0); playTone(880, 0.14, 'triangle', 0.18, 0.07); }
     function playWrongSound() { playTone(180, 0.2, 'sawtooth', 0.18, 0); playTone(140, 0.24, 'sawtooth', 0.18, 0.12); }
     function playMissSound() { playTone(320, 0.16, 'triangle', 0.18, 0); playTone(220, 0.22, 'triangle', 0.18, 0.1); }
@@ -1773,6 +1906,9 @@
       playTone(392, 0.35, 'sawtooth', 0.2, 0.32);
       playTone(349.23, 0.35, 'sawtooth', 0.2, 0.64);
       playTone(311.13, 0.9, 'sawtooth', 0.22, 0.96);
+    }
+    function playLevelUpSound() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.16, 'triangle', 0.18, i * 0.055));
     }
     function playClearSound() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.35, 'triangle', 0.2, i * 0.14));
@@ -2047,6 +2183,24 @@
         state.levelFound = 0;
         state.levelCombo = 0;
 
+        // レベルアップ演出（効果音＋左上ピル発光＋中央バナー）
+        playLevelUpSound();
+        if (playfieldLevelPill) {
+          playfieldLevelPill.classList.remove('level-pill-pop');
+          void playfieldLevelPill.offsetWidth;
+          playfieldLevelPill.classList.add('level-pill-pop');
+        }
+        const banner = document.createElement('div');
+        banner.className = 'levelup-banner flex flex-col items-center';
+        banner.innerHTML = `<div class="bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 text-[#181a1d] font-black px-5 py-1.5 rounded-full border-2 border-yellow-100 shadow-[0_4px_14px_rgba(245,158,11,0.75)] text-lg sm:text-xl tracking-wide whitespace-nowrap leading-tight">LEVEL UP! Lv.${state.level}</div>`;
+        if (levelUpSlot) {
+          levelUpSlot.innerHTML = '';
+          levelUpSlot.appendChild(banner);
+        } else {
+          (playfieldTopBar || playfieldEl).appendChild(banner);
+        }
+        setTimeout(() => banner.remove(), 1250);
+
         const diff = getDifficultyForLevel(state.level);
         const prevMaxConcurrent = state.maxConcurrent;
         state.maxConcurrent = diff.maxConcurrent;
@@ -2119,7 +2273,14 @@
         }
         hole.boardEl.classList.add('hit-correct');
         spawnConfetti(clientX, clientY, 12);
-        showPopup(clientX, clientY, `+${gain}`, 'text-orange-600 text-2xl sm:text-3xl');
+        const popStyle = getScorePopupStyle(state.combo);
+        showPopup(
+          clientX,
+          clientY,
+          popStyle.isMax ? `+${gain}\n<span class="text-[0.65em] tracking-wider">MAX!</span>` : `+${gain}`,
+          popStyle.colorClass,
+          popStyle.fontSize
+        );
         updateUI();
 
         setTimeout(() => {
@@ -2337,14 +2498,14 @@
       if (state.isMuted) {
         muteIcon.textContent = '🔇';
         muteLabel.textContent = 'OFF';
-        muteBtn.className = 'h-10 px-3 rounded-full bg-gray-700/60 hover:bg-gray-700 border border-gray-500/60 flex items-center justify-center gap-1.5 text-gray-300 shrink-0 transition active:scale-95';
+        muteBtn.className = 'h-8 px-2.5 rounded-full bg-gray-700/60 hover:bg-gray-700 border border-gray-500/60 flex items-center justify-center gap-1 text-gray-300 shrink-0 transition active:scale-95';
         stopBgm();
         stopTutorialBgm();
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       } else {
         muteIcon.textContent = '🔊';
         muteLabel.textContent = 'ON';
-        muteBtn.className = 'h-10 px-3 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 flex items-center justify-center gap-1.5 text-emerald-300 shrink-0 transition active:scale-95';
+        muteBtn.className = 'h-8 px-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 flex items-center justify-center gap-1 text-emerald-300 shrink-0 transition active:scale-95';
         initAudio();
         if (state.isPlaying) {
           startBgm();
