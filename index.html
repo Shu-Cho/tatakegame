@@ -29,6 +29,7 @@
       font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', sans-serif;
     }
 
+    /* プレイフィールド（元のクリーム色背景＋レベルアップ時のほのかな色味変化） */
     .playfield-bg {
       background-color: #f4ead6;
       touch-action: manipulation;
@@ -41,6 +42,7 @@
     .playfield-bg.tint-4 { background-color: #f4e1ea; }
     .playfield-bg.tint-5 { background-color: #ddf0e8; }
 
+    /* 各スロット（固定3×5グリッド） */
     .hole-slot {
       position: relative;
       width: 100%;
@@ -60,6 +62,7 @@
       pointer-events: none;
     }
 
+    /* 列解放時のポップアップ演出 */
     @keyframes slotUnlockPop {
       0% { opacity: 0; transform: scale(0.45) translateY(18px); filter: brightness(1.4); }
       45% { opacity: 1; transform: scale(1.12) translateY(-4px); filter: brightness(1.3); }
@@ -77,6 +80,7 @@
       border-color: #fbbf24;
     }
 
+    /* 装飾用の草（\|/ の細い線） */
     .grass-tuft {
       position: absolute;
       top: 4px;
@@ -86,6 +90,7 @@
       opacity: 0.7;
     }
 
+    /* 穴＋看板のコンテナ */
     .hole-assembly {
       position: relative;
       width: 100%;
@@ -96,6 +101,7 @@
       justify-content: center;
     }
 
+    /* 横長のフラットな楕円穴（#2a2016 / 縁 #6b5842） */
     .hole-oval {
       position: relative;
       width: 100%;
@@ -108,6 +114,7 @@
       transition: box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
+    /* 赤い発光リング（間違い・見逃し時） */
     .hole-oval.ring-error {
       box-shadow:
         inset 0 5px 0 rgba(0, 0, 0, 0.55),
@@ -117,6 +124,7 @@
       border-color: #ef4444;
     }
 
+    /* チュートリアル用：穴全体を目立たせる発光リング */
     .hole-oval.ring-focus {
       box-shadow:
         inset 0 5px 0 rgba(0, 0, 0, 0.55),
@@ -126,6 +134,7 @@
       border-color: #facc15;
     }
 
+    /* チュートリアル用：看板自体を丸（枠）で囲む強調演出 */
     @keyframes signCirclePulse {
       0%, 100% {
         box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.98), 0 0 0 9px rgba(250, 204, 21, 0.38), 0 0 18px rgba(250, 204, 21, 0.85);
@@ -156,7 +165,6 @@
       border-radius: 9999px;
       animation: signCircleWrongPulse 0.45s ease-in-out infinite;
     }
-
     /* 残りライフが少ない時の画面（プレイフィールド）周囲の赤演出 */
     .playfield-danger-2 {
       border-color: #f43f5e !important;
@@ -172,14 +180,13 @@
     .life-arrow-hint {
       animation: lifeArrowBlink 0.55s ease-in-out infinite;
     }
-    /* Refinement 1: Complete @keyframes screenDangerBlink with no missing start or extra brace */
     @keyframes screenDangerBlink {
       0%, 100% {
-        border-color: #f43f5e;
+        border-color: #e11d48;
         box-shadow:
-          inset 0 0 28px rgba(244, 63, 94, 0.65),
-          0 0 0 3px rgba(244, 63, 94, 0.85),
-          0 0 24px rgba(244, 63, 94, 0.55);
+          inset 0 0 32px rgba(225, 29, 72, 0.7),
+          0 0 0 4px rgba(244, 63, 94, 0.9),
+          0 0 28px rgba(244, 63, 94, 0.65);
       }
       50% {
         border-color: #fda4af;
@@ -193,6 +200,7 @@
       animation: screenDangerBlink 0.75s ease-in-out infinite;
     }
 
+    /* レベルアップ時の左上Lvピルの弾み・発光 */
     @keyframes levelPillPop {
       0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.8); background-color: rgba(35, 38, 43, 0.9); }
       35% { transform: scale(1.32); box-shadow: 0 0 0 8px rgba(251, 191, 36, 0), 0 0 22px rgba(251, 191, 36, 0.95); background-color: #f59e0b; border-color: #fef08a; }
@@ -203,12 +211,12 @@
       animation: levelPillPop 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Refinement 2: Enlarged LEVEL UP banner inside #playfieldLevelRow */
+    /* レベルアップ時の上部バナー（レベル表示段に収まり、ライフ・看板にかぶらない位置） */
     @keyframes levelUpBannerAnim {
       0% { opacity: 0; transform: scale(0.75); }
-      18% { opacity: 1; transform: scale(1.04); }
+      18% { opacity: 1; transform: scale(1.06); }
       75% { opacity: 1; transform: scale(1.0); }
-      100% { opacity: 0; transform: scale(0.96); }
+      100% { opacity: 0; transform: scale(0.95); }
     }
     .levelup-banner {
       position: relative;
@@ -218,6 +226,7 @@
       animation: levelUpBannerAnim 1.2s cubic-bezier(0.18, 0.9, 0.32, 1.2) forwards;
     }
 
+    /* 看板のクリッピングマスク（穴の口より下は隠す） */
     .sign-clip {
       position: absolute;
       left: -8px;
@@ -232,6 +241,7 @@
       pointer-events: none;
     }
 
+    /* 看板本体（ゆっくり出てゆっくり引っ込む：0.7s） */
     .signboard {
       position: relative;
       display: flex;
@@ -253,6 +263,7 @@
       transition: transform 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     }
 
+    /* 引っ込む前の揺れ演出（見逃し防止の合図） */
     @keyframes signWarningShake {
       0%, 100% { transform: translateY(0%) rotate(0deg); }
       20% { transform: translateY(0%) rotate(-5deg); }
@@ -294,6 +305,7 @@
       margin-top: -1px;
     }
 
+    /* 正解時の発光 */
     .signboard.hit-correct .signboard-face {
       background-color: #fef08a;
       border-color: #d97706;
@@ -302,6 +314,7 @@
       transform: scale(1.06);
     }
 
+    /* 間違い時の看板 */
     .signboard.hit-wrong .signboard-face {
       background-color: #fee2e2;
       border-color: #dc2626;
@@ -309,32 +322,32 @@
       transform: scale(0.94) rotate(-4deg);
     }
 
-    /* Refinement 3: Enlarged .hole-badge (16px, white border) synchronized with .ring-error fade-out */
+    /* 見逃し／ミスの赤いピルバッジ（穴のすぐ下） */
     .hole-badge {
       position: absolute;
-      bottom: -14px;
+      bottom: -8px;
       left: 50%;
       transform: translateX(-50%);
       background-color: #ef4444;
       color: #ffffff;
-      border: 2px solid #ffffff;
-      font-size: 16px;
-      font-weight: 900;
-      padding: 4px 14px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 10px;
       border-radius: 9999px;
       white-space: nowrap;
-      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.55);
+      box-shadow: 0 4px 10px rgba(239, 68, 68, 0.45);
       z-index: 15;
       pointer-events: none;
-      opacity: 1;
-      transition: opacity 0.2s ease;
-      animation: badgePop 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: badgePop 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes badgePop {
-      0% { transform: translate(-50%, 6px) scale(0.75); }
-      100% { transform: translate(-50%, 0) scale(1); }
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.7); }
+      18% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+      75% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -6px) scale(0.95); }
     }
 
+    /* 画面シェイク */
     @keyframes shake {
       0%, 100% { transform: translate(0, 0); }
       20% { transform: translate(-6px, 3px); }
@@ -346,6 +359,7 @@
       animation: shake 0.32s ease;
     }
 
+    /* ミス時の赤フラッシュオーバーレイ */
     .flash-overlay {
       position: fixed;
       inset: 0;
@@ -359,6 +373,7 @@
       100% { opacity: 0; }
     }
 
+    /* ピコピコハンマー打撃演出 */
     .hammer-fx {
       position: fixed;
       width: 82px;
@@ -376,6 +391,7 @@
       100% { transform: translate(-55%, -82%) rotate(-20deg) scale(0.9); opacity: 0; }
     }
 
+    /* 打撃時の衝撃波リング */
     .shockwave-ring {
       position: fixed;
       width: 24px;
@@ -395,6 +411,7 @@
       100% { transform: translate(-50%, -50%) scale(3.4); opacity: 0; }
     }
 
+    /* ポップアップスコア */
     .popup-fx {
       position: fixed;
       pointer-events: none;
@@ -415,6 +432,7 @@
       100% { transform: translate(-50%, -70%) scale(0.95); opacity: 0; }
     }
 
+    /* 紙吹雪 */
     .confetti-piece {
       position: fixed;
       width: 8px;
@@ -429,6 +447,7 @@
       100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.3); opacity: 0; }
     }
 
+    /* 画面いっぱいの段解放オーバーレイ演出 */
     @keyframes unlockOverlayFade {
       0% { opacity: 0; }
       12% { opacity: 1; }
@@ -456,6 +475,7 @@
       animation: unlockTextBoom 4.2s cubic-bezier(0.18, 0.9, 0.32, 1.2) forwards, unlockMegaPulse 0.6s ease-in-out infinite;
     }
 
+    /* 段解放時の回転サンバースト（光の筋） */
     @keyframes sunburstSpin {
       0% { transform: translate(-50%, -50%) rotate(0deg) scale(0.6); opacity: 0; }
       15% { opacity: 0.9; transform: translate(-50%, -50%) rotate(30deg) scale(1.1); }
@@ -499,6 +519,7 @@
       animation: unlockFlashBang 1.1s ease-out forwards;
     }
 
+    /* オープニング（スプラッシュ）画面 */
     #introSplash {
       background:
         radial-gradient(circle at 20% 20%, rgba(251, 191, 36, 0.25), transparent 45%),
@@ -537,14 +558,38 @@
       to { transform: translate(-50%, -50%) rotate(360deg); }
     }
     @keyframes introZoomOut1 {
-      0% { opacity: 0; transform: rotate(-4deg) scale(2.8); filter: blur(6px); }
-      55% { opacity: 1; transform: rotate(-4deg) scale(0.95); filter: blur(0px); }
-      100% { opacity: 1; transform: rotate(-4deg) scale(1); filter: blur(0px); }
+      0% {
+        opacity: 0;
+        transform: rotate(-4deg) scale(2.8);
+        filter: blur(6px);
+      }
+      55% {
+        opacity: 1;
+        transform: rotate(-4deg) scale(0.95);
+        filter: blur(0px);
+      }
+      100% {
+        opacity: 1;
+        transform: rotate(-4deg) scale(1);
+        filter: blur(0px);
+      }
     }
     @keyframes introZoomOut2 {
-      0% { opacity: 0; transform: rotate(-3deg) scale(3.0); filter: blur(8px); }
-      55% { opacity: 1; transform: rotate(-3deg) scale(0.95); filter: blur(0px); }
-      100% { opacity: 1; transform: rotate(-3deg) scale(1); filter: blur(0px); }
+      0% {
+        opacity: 0;
+        transform: rotate(-3deg) scale(3.0);
+        filter: blur(8px);
+      }
+      55% {
+        opacity: 1;
+        transform: rotate(-3deg) scale(0.95);
+        filter: blur(0px);
+      }
+      100% {
+        opacity: 1;
+        transform: rotate(-3deg) scale(1);
+        filter: blur(0px);
+      }
     }
     .intro-line-1 {
       opacity: 0;
@@ -554,6 +599,7 @@
       opacity: 0;
       animation: introZoomOut2 0.85s cubic-bezier(0.16, 1, 0.3, 1) 1.05s forwards;
     }
+    /* 枠なしの派手な文字装飾（グラデーション＋立体シャドウ＆ネオン発光） */
     .intro-fancy-text-1 {
       display: inline-block;
       background: linear-gradient(180deg, #fffbeb 0%, #fde047 50%, #f59e0b 100%);
@@ -584,12 +630,22 @@
       letter-spacing: 0.06em;
     }
     @keyframes introEnterAppear {
-      0% { opacity: 0; transform: translateY(24px) scale(0.8); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+      0% {
+        opacity: 0;
+        transform: translateY(24px) scale(0.8);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
     @keyframes introEnterPulse {
-      0%, 100% { box-shadow: 0 6px 0 #9a3412, 0 0 20px rgba(251, 191, 36, 0.6); }
-      50% { box-shadow: 0 6px 0 #9a3412, 0 0 36px rgba(251, 191, 36, 0.95), 0 0 60px rgba(244, 63, 94, 0.55); }
+      0%, 100% {
+        box-shadow: 0 6px 0 #9a3412, 0 0 20px rgba(251, 191, 36, 0.6);
+      }
+      50% {
+        box-shadow: 0 6px 0 #9a3412, 0 0 36px rgba(251, 191, 36, 0.95), 0 0 60px rgba(244, 63, 94, 0.55);
+      }
     }
     .intro-enter-wrap {
       opacity: 0;
@@ -599,6 +655,7 @@
       animation: introEnterPulse 1.6s ease-in-out 2.5s infinite;
     }
 
+    /* チュートリアル「遊び方」中央スプラッシュ演出 */
     @keyframes howToPlayZoom {
       0% { opacity: 0; transform: rotate(-4deg) scale(2.4); filter: blur(6px); }
       22% { opacity: 1; transform: rotate(-4deg) scale(0.95); filter: blur(0px); }
@@ -616,6 +673,7 @@
       animation: howToPlayZoom 1.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
+    /* タイピングカーソル */
     @keyframes cursorBlink {
       0%, 49% { opacity: 1; }
       50%, 100% { opacity: 0; }
@@ -638,12 +696,14 @@
     <div class="intro-sunburst"></div>
 
     <div class="relative z-10 w-full max-w-[600px] min-h-[75dvh] flex flex-col items-center justify-center text-center gap-10 sm:gap-12">
+      <!-- 1行目：しゅうちゅうして -->
       <div class="intro-line-1 w-full">
         <div class="intro-fancy-text-1 text-[clamp(2.2rem,10.5vw,4rem)] font-black leading-none whitespace-nowrap">
           しゅうちゅうして
         </div>
       </div>
 
+      <!-- 2行目：しゅうちょう（ふたまわり大きい）＋「を叩け」は改行表示 -->
       <div class="intro-line-2 w-full flex flex-col items-center justify-center gap-6 sm:gap-8">
         <span class="intro-fancy-syucho text-[clamp(3.2rem,15.5vw,5.8rem)] font-black leading-none whitespace-nowrap">
           しゅうちょう
@@ -653,6 +713,7 @@
         </span>
       </div>
 
+      <!-- ENTERボタン -->
       <div class="intro-enter-wrap mt-6 sm:mt-8">
         <button id="introEnterBtn" type="button" class="intro-enter-btn bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 hover:from-yellow-200 hover:to-orange-400 text-[#181a1d] text-xl sm:text-2xl font-black tracking-[0.2em] px-12 py-4 rounded-2xl border-2 border-yellow-100 active:translate-y-1 transition">
           ENTER
@@ -677,9 +738,10 @@
   <!-- メインコンテナ -->
   <div class="w-full max-w-[440px] flex flex-col gap-3">
 
-    <!-- 1. ヘッダーカード -->
+    <!-- 1. ヘッダーカード（上下幅を抑えたコンパクト版） -->
     <header class="bg-[#23262b] border border-[#32363d] rounded-2xl px-3 py-2 flex items-center justify-between gap-2.5 shadow-lg">
       <div class="flex items-center gap-2.5 min-w-0">
+        <!-- オレンジの角丸アイコン＋黒ハンマーSVG -->
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-md">
           <svg viewBox="0 0 24 24" class="w-5 h-5 fill-[#181a1d]" xmlns="http://www.w3.org/2000/svg">
             <path d="M14.7 3.3a1 1 0 0 0-1.4 0l-2 2-1.6-1.6a1 1 0 0 0-1.4 0L6.9 5.1a1 1 0 0 0 0 1.4l1.6 1.6-5.2 5.2a1 1 0 0 0 0 1.4l1.4 1.4a1 1 0 0 0 1.4 0l5.2-5.2 2.3 2.3a1 1 0 0 0 1.4 0l4.3-4.3a1 1 0 0 0 0-1.4l-4.6-4.2z"/>
@@ -691,13 +753,16 @@
         </h1>
       </div>
 
+      <!-- サウンドミュート切り替えボタン -->
       <button id="muteBtn" type="button" class="h-8 px-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 flex items-center justify-center gap-1 text-emerald-300 shrink-0 transition active:scale-95" title="音声・BGM オン/オフ">
         <span id="muteIcon" class="text-sm leading-none">🔊</span>
         <span id="muteLabel" class="text-[10px] font-black tracking-wide leading-none">ON</span>
       </button>
     </header>
 
-    <!-- 2. 4カラム統計カード -->
+    <!-- 2. ステータスバー（小さいチュートリアル表示を削除） -->
+
+    <!-- 3. 4カラム統計カード -->
     <div class="grid grid-cols-4 gap-2">
       <div class="bg-[#23262b] border border-[#32363d] rounded-xl py-2 px-1.5 text-center">
         <div class="text-[10px] text-gray-400 font-bold">スコア</div>
@@ -717,9 +782,11 @@
       </div>
     </div>
 
-    <!-- 3. プレイフィールド -->
+    <!-- 4. プレイフィールド -->
     <main id="playfield" class="playfield-bg tint-0 relative rounded-2xl border-2 border-[#3a362f] p-2.5 sm:p-3 shadow-inner overflow-hidden">
+      <!-- ライフ表示（上段）＋レベル＆レベルアップ表示（1つ下の段） -->
       <div id="playfieldTopBar" class="relative z-30 flex flex-col gap-1.5 pb-1 mb-1">
+        <!-- 上段：ライフ表示 -->
         <div class="flex items-center justify-end gap-2">
           <div id="lifeArrowHint" class="hidden life-arrow-hint inline-flex items-center justify-center bg-rose-500 text-white text-xl sm:text-2xl font-black px-2.5 py-1 rounded-full shadow-lg shrink-0">
             <span>→</span>
@@ -731,7 +798,8 @@
             </div>
           </div>
         </div>
-        <div id="playfieldLevelRow" class="flex items-center justify-between gap-2 min-h-[48px] sm:min-h-[54px]">
+        <!-- 下段：レベル＆レベルアップ表記 -->
+        <div id="playfieldLevelRow" class="flex items-center justify-between gap-2 min-h-[34px]">
           <div id="playfieldLevelPill" class="bg-[#23262b]/95 border-2 border-amber-400/60 rounded-full px-3.5 py-1 flex items-center gap-1.5 shadow-sm shrink-0">
             <span class="text-xs font-bold text-amber-300">Lv.</span>
             <span id="playfieldLevelEl" class="text-base sm:text-lg font-black text-white tabular-nums leading-none">1</span>
@@ -740,12 +808,14 @@
         </div>
       </div>
 
+      <!-- チュートリアル開始時：「遊び方」中央タイトルオーバーレイ -->
       <div id="howToPlayOverlay" class="hidden absolute inset-0 z-30 bg-[#181a1d]/75 backdrop-blur-[2px] flex items-center justify-center p-4 pointer-events-none">
         <div id="howToPlayTitle" class="howto-splash-text text-[clamp(3rem,14vw,4.5rem)] font-black leading-none whitespace-nowrap">
           遊び方
         </div>
       </div>
 
+      <!-- チュートリアル終了時：「もう一度見る」ボタンオーバーレイ -->
       <div id="tutorialEndOverlay" class="hidden absolute inset-0 z-40 bg-[#181a1d] flex flex-col items-center justify-center gap-4 p-4">
         <button id="replayTutorialBtn" type="button" class="w-full max-w-[260px] bg-[#23262b] hover:bg-[#32363d] text-amber-300 border-2 border-amber-400 text-lg sm:text-xl font-black px-8 py-4 rounded-2xl shadow-2xl active:scale-95 transition">
           もう一度見る
@@ -755,7 +825,9 @@
         </button>
       </div>
 
+      <!-- 3×5の穴グリッド（常に固定で配置） -->
       <div id="holesGrid" class="relative z-10 grid grid-cols-3 gap-x-2 gap-y-1.5 min-h-[430px] sm:min-h-[455px]">
+        <!-- チュートリアル用：上の穴3個分のエリア（row 1）に大きな説明文（タイピング表示）＋その下に「チュートリアル」ラベル -->
         <div id="tutorialInlineBox" class="hidden absolute top-0 left-0 right-0 z-30 flex flex-col items-center justify-start gap-1.5 p-1 pointer-events-none">
           <div class="bg-white/95 border-[3px] border-[#2d3748] rounded-xl px-3.5 py-2 shadow-lg text-center w-full transition-colors duration-300">
             <div class="flex items-center justify-center mb-1">
@@ -766,11 +838,13 @@
             <p id="tutorialText" class="text-[clamp(1.15rem,4.8vw,1.5rem)] font-black text-[#1f2937] leading-snug h-[3.1em] overflow-hidden w-full text-left block whitespace-pre-line">
             </p>
           </div>
+          <!-- 説明文と穴の間に配置する「チュートリアル」表示 -->
           <div id="tutorialTopBox" class="inline-flex items-center justify-center bg-amber-400 text-[#181a1d] text-base sm:text-lg font-black px-6 py-1.5 rounded-full tracking-[0.18em] shadow-md border-2 border-[#2d3748]/25">
             <span>チュートリアル</span>
           </div>
         </div>
 
+        <!-- スタート画面（チュートリアル）用：下段（5段目・9個の穴の下）のゲームスタートボタン -->
         <div id="tutorialBottomBox" class="hidden absolute bottom-0 left-0 right-0 h-[20%] z-30 flex items-center justify-center p-1 w-full">
           <button id="startBtn" type="button" class="w-full max-w-[260px] bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-[#181a1d] text-base sm:text-lg font-black py-3 px-6 rounded-xl shadow-[0_4px_0_#9a3412] active:translate-y-0.5 active:shadow-[0_2px_0_#9a3412] transition">
             ゲームスタート
@@ -779,15 +853,15 @@
       </div>
     </main>
 
-    <!-- 4. 下部フッターカード（Refinement 7: 名前を入れて登録） -->
+    <!-- 5. 下部フッターカード（ハイスコアランキング） -->
     <footer class="bg-[#23262b] border border-[#32363d] rounded-2xl overflow-hidden shadow-lg">
       <button id="rankingToggleBtn" type="button" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[#2a2e35] transition">
         <div class="flex items-center gap-2">
           <span class="text-base">🏆</span>
           <span class="text-xs sm:text-sm font-bold text-gray-100">ハイスコアランキング</span>
-          <span id="rankingModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-600/30 text-gray-300 border border-gray-500/40">ローカル</span>
+          <span id="rankingModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">オンライン</span>
         </div>
-        <span class="text-[11px] text-gray-400 font-medium">名前を入れて登録 <span id="rankingArrow" class="ml-1">▼</span></span>
+        <span class="text-[11px] text-gray-400 font-medium">終了時に自動登録 <span id="rankingArrow" class="ml-1">▼</span></span>
       </button>
       <div id="rankingListWrap" class="hidden border-t border-[#32363d] px-4 py-2.5">
         <ol id="rankingList" class="space-y-1.5 text-xs"></ol>
@@ -816,6 +890,7 @@
         </div>
       </div>
 
+      <!-- プレイヤー名入力欄 -->
       <div class="mt-3 text-left">
         <label for="playerNameInput" class="block text-[10px] font-bold text-gray-400 mb-1">ランキングに載せる名前</label>
         <div class="flex gap-1.5">
@@ -861,6 +936,7 @@
         </div>
       </div>
 
+      <!-- プレイヤー名入力欄（クリア画面） -->
       <div class="mt-3 text-left">
         <label for="clearPlayerNameInput" class="block text-[10px] font-bold text-gray-400 mb-1">ランキングに載せる名前</label>
         <div class="flex gap-1.5">
@@ -876,7 +952,75 @@
     </div>
   </div>
 
+  <!-- Supabase オンラインランキング連携 -->
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://ioqrypzuyjexkotmjuic.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_1i5IRN8yAEP-z5VEceoD4w_1ud_R_kv";
+    const TABLE_NAME = "syucho_rankings";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function fetchOnlineRankings() {
+      try {
+        const { data, error } = await supabase
+          .from(TABLE_NAME)
+          .select("name, score, level, date")
+          .order("score", { ascending: false })
+          .limit(10);
+
+        if (error) {
+          console.warn("Supabase ranking fetch error:", error.message || error);
+          return;
+        }
+        if (Array.isArray(data)) {
+          window.updateOnlineRankingList?.(
+            data.map((d) => ({
+              name: d.name || "ななし",
+              score: Number(d.score || 0),
+              level: Number(d.level || 1),
+              date: d.date || "",
+              isMe: false
+            }))
+          );
+        }
+      } catch (e) {
+        console.warn("Supabase fetch skipped:", e.message || e);
+      }
+    }
+
+    window.submitOnlineScore = async (score, level, name = "ななし") => {
+      if (score <= 0) return;
+      try {
+        const now = new Date();
+        const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+        const safeName = String(name || "").trim().slice(0, 10) || "ななし";
+        const { error } = await supabase.from(TABLE_NAME).insert([
+          {
+            name: safeName,
+            score,
+            level,
+            date: dateStr
+          }
+        ]);
+        if (error) {
+          console.warn("Supabase submit error:", error.message || error);
+          return;
+        }
+        await fetchOnlineRankings();
+      } catch (e) {
+        console.warn("Supabase submit skipped:", e.message || e);
+      }
+    };
+
+    fetchOnlineRankings();
+  </script>
+
   <script>
+    // ==========================================
+    // ゲーム定数・設定
+    // ==========================================
     const TARGET_WORD = 'しゅうちょう';
     const DUMMY_WORDS = ['しょうちゅう', 'しょうちょう', 'しょっちゅう', 'しゅうちゅう'];
     const INITIAL_LIVES = 5;
@@ -921,15 +1065,21 @@
     const CORRECT_VOICES = [
       'ナイス！', 'そのちょうし！', 'よくみつけたね！', 'しゅうちゅうりょくばつぐん！',
       'バッチリ！しゅうちょうだ！', 'すごい！ちゃんとみえてる！', 'やったね！せいかい！',
-      'いいかんじ！', 'さすが！はやいね！', 'みのがさなかったね！', 'かんぺき！'
+      'いいかんじ！', 'さすが！はやいね！', 'みのがさなかったね！', 'かんぺき！',
+      '目がいいね！', 'どんどんいこう！', 'おみごと！', 'キレッキレ！',
+      'しゅうちょうハンター！', 'そのスピード！', 'いいねいいね！', 'さいこう！',
+      'ナイスショット！', 'すばらしい！', 'つぎもいこう！'
     ];
     const WRONG_VOICES = [
       'それはしゅうちょうじゃないよ！', 'ざんねん、ちがうよ！', 'よくみてね！',
-      'ひっかかったね！', 'おしい！しゅうちょうじゃないよ！', 'にせものだよ！'
+      'ひっかかったね！', 'おしい！しゅうちょうじゃないよ！', 'あわてないでよくみて！',
+      'にせものだよ！', 'だまされたね！', 'つぎはみわけよう！', 'おっと、ちがう字だ！',
+      'フェイクだよ！', 'おちついて！'
     ];
     const MISS_VOICES = [
       'みのがした！', 'しゅうちょうがにげちゃった！', 'いまのがしゅうちょうだったのに！',
-      'あーっ、にがした！', 'おしい！まにあわなかった！'
+      'あーっ、にがした！', 'おしい！まにあわなかった！', 'つぎこそたたこう！',
+      'もうすこしはやかったら！', 'きをつけよう！'
     ];
     const COMBO_SPECIAL_VOICES = [
       (c) => `${c}れんぞくコンボ！すっごーい！`,
@@ -950,6 +1100,7 @@
       return arr[idx];
     }
 
+    let onlineRankingCache = null;
     const state = {
       isPlaying: false,
       isPaused: false,
@@ -970,6 +1121,7 @@
       tutorialTimers: []
     };
 
+    // DOM参照
     const introSplash = document.getElementById('introSplash');
     const introEnterBtn = document.getElementById('introEnterBtn');
     const rowUnlockOverlay = document.getElementById('rowUnlockOverlay');
@@ -1043,6 +1195,17 @@
       return clean || 'ななし';
     }
 
+    function loadScores() {
+      try {
+        const best = parseInt(localStorage.getItem(STORAGE_BEST_KEY) || '0', 10);
+        if (!Number.isNaN(best)) state.bestScore = best;
+      } catch (e) {}
+      const savedName = getSavedPlayerName();
+      if (playerNameInput) playerNameInput.value = savedName;
+      if (clearPlayerNameInput) clearPlayerNameInput.value = savedName;
+      renderRanking();
+    }
+
     function getLocalRanking() {
       try {
         const raw = localStorage.getItem(STORAGE_RANKING_KEY);
@@ -1065,7 +1228,7 @@
         const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
         const safeName = (String(name || getSavedPlayerName()).trim().slice(0, 10)) || 'ななし';
         const list = getLocalRanking();
-        list.push({ score, level, name: safeName, date: dateStr, isMe: true });
+        list.push({ score, level, name: safeName, date: dateStr });
         list.sort((a, b) => b.score - a.score);
         try { localStorage.setItem(STORAGE_RANKING_KEY, JSON.stringify(list.slice(0, 10))); } catch (e) {}
       }
@@ -1073,26 +1236,14 @@
       return isNewBest;
     }
 
-    // Preview-mode async ranking submitter using localStorage (no external network requests)
-    async function submitLocalScore(score, level, name = 'ななし') {
-      await new Promise((resolve) => setTimeout(resolve, 260));
-      if (score <= 0) {
-        return { ok: false, error: 'スコアが0のため登録できません' };
-      }
-      try {
-        saveScoreToRanking(score, level, name);
-        return { ok: true };
-      } catch (e) {
-        return { ok: false, error: '保存に失敗しました' };
-      }
-    }
-
     function renderRanking() {
       if (!rankingList) return;
-      const list = getLocalRanking();
+      const list = onlineRankingCache || getLocalRanking();
       if (rankingModeBadge) {
-        rankingModeBadge.textContent = 'ローカル';
-        rankingModeBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-600/30 text-gray-300 border border-gray-500/40';
+        rankingModeBadge.textContent = onlineRankingCache ? 'オンライン' : 'ローカル';
+        rankingModeBadge.className = onlineRankingCache
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-600/30 text-gray-300 border border-gray-500/40';
       }
       if (!list.length) {
         rankingList.innerHTML = '<li class="text-gray-400 text-center py-2">まだ記録がありません</li>';
@@ -1112,16 +1263,10 @@
       `).join('');
     }
 
-    function loadScores() {
-      try {
-        const best = parseInt(localStorage.getItem(STORAGE_BEST_KEY) || '0', 10);
-        if (!Number.isNaN(best)) state.bestScore = best;
-      } catch (e) {}
-      const savedName = getSavedPlayerName();
-      if (playerNameInput) playerNameInput.value = savedName;
-      if (clearPlayerNameInput) clearPlayerNameInput.value = savedName;
+    window.updateOnlineRankingList = (items) => {
+      onlineRankingCache = Array.isArray(items) ? items : null;
       renderRanking();
-    }
+    };
 
     if (rankingToggleBtn && rankingListWrap && rankingArrow) {
       rankingToggleBtn.addEventListener('click', () => {
@@ -1130,6 +1275,7 @@
       });
     }
 
+    // グリッド・UI
     function buildGrid() {
       state.holes = [];
       for (let i = 0; i < TOTAL_SLOTS; i++) {
@@ -1195,11 +1341,6 @@
       });
     }
 
-    function clearHoleErrorVisual(hole) {
-      hole.ovalEl.classList.remove('ring-error');
-      hole.slot.querySelectorAll('.hole-badge').forEach(b => b.remove());
-    }
-
     function resetHoleVisual(hole) {
       clearTimeout(hole.hideTimer);
       clearTimeout(hole.warnTimer);
@@ -1230,6 +1371,7 @@
       updatePlayfieldTint();
     }
 
+    // エフェクト
     function showHammer(x, y, isWrong = false) {
       const wave = document.createElement('div');
       wave.className = `shockwave-ring${isWrong ? ' wrong' : ''}`;
@@ -1300,7 +1442,6 @@
     }
 
     function showHoleErrorFeedback(hole, text, persist = false) {
-      clearHoleErrorVisual(hole);
       hole.ovalEl.classList.add('ring-error');
       const badge = document.createElement('div');
       badge.className = 'hole-badge';
@@ -1309,11 +1450,8 @@
       if (!persist) {
         setTimeout(() => {
           hole.ovalEl.classList.remove('ring-error');
-          badge.style.opacity = '0';
-          setTimeout(() => {
-            badge.remove();
-          }, 220);
-        }, 1200);
+          badge.remove();
+        }, 1050);
       }
     }
 
@@ -1331,7 +1469,7 @@
       setTimeout(() => el.remove(), 300);
     }
 
-    // Refinement 4: Full tutorial/popup/badge reset
+    // チュートリアル
     function clearTutorialTimers() {
       state.tutorialTimers.forEach(id => clearTimeout(id));
       state.tutorialTimers = [];
@@ -1339,13 +1477,9 @@
       if (livesPill) livesPill.classList.remove('lives-highlight');
       if (howToPlayOverlay) howToPlayOverlay.classList.add('hidden');
       if (tutorialEndOverlay) tutorialEndOverlay.classList.add('hidden');
-      if (tutorialTopBox) tutorialTopBox.classList.add('hidden');
-      if (tutorialInlineBox) tutorialInlineBox.classList.add('hidden');
-      if (tutorialBottomBox) tutorialBottomBox.classList.add('hidden');
-      if (tutorialText) tutorialText.innerHTML = '';
-      document.querySelectorAll('.popup-fx, .hammer-fx, .shockwave-ring, .confetti-piece').forEach(el => el.remove());
     }
 
+    // チュートリアル用タイピング表示
     function typeTutorialText(message, charDelayMs = 55, onDone = null) {
       let i = 0;
       const step = () => {
@@ -1382,12 +1516,11 @@
       if (tutorialText) tutorialText.innerHTML = '';
       if (tutorialStepBadge) tutorialStepBadge.textContent = 'STEP 1 / 5';
       tutorialBottomBox.classList.remove('hidden');
-      state.holes.forEach(h => {
-        resetHoleVisual(h);
-        clearHoleErrorVisual(h);
-      });
+      state.holes.forEach(h => resetHoleVisual(h));
+      // チュートリアル中は穴6個（index 6〜11）を表示
       applyVisibleSlots([6, 7, 8, 9, 10, 11], false);
 
+      // 6穴の固定デモ配置：しゅうちょう2つ＋しょうちょう・しょうちゅう・しゅうちゅう・しょっちゅう
       const demoBoard = [
         { idx: 6, word: TARGET_WORD },
         { idx: 7, word: TARGET_WORD },
@@ -1441,6 +1574,7 @@
         h.boardEl.classList.add('down');
       };
 
+      // 残り5個（index 7〜11）を即時表示状態にリセット
       const showRemainingFive = () => {
         state.holes.forEach(h => resetHoleVisual(h));
         [7, 8, 9, 10, 11].forEach(idx => {
@@ -1449,12 +1583,12 @@
         });
       };
 
+      // STEP 1: 左上のしゅうちょう(index 6)だけを叩く → 得点 → 消える → 叩く前に戻る を3回リプレイ
       const runStep1 = () => {
         tutorialStepBadge.textContent = 'STEP 1 / 5';
         state.holes.forEach(h => resetHoleVisual(h));
         setTutorialLivesDisplay(INITIAL_LIVES, false);
         scoreEl.textContent = '0';
-        comboEl.textContent = '0';
 
         popBoardSequentially(demoBoard, 170, () => {
           typeTutorialText('穴から出てきた文字の中で\nしゅうちょうだけを叩け', 55, () => {
@@ -1462,6 +1596,7 @@
             let demoScore = 0;
             const doReplay = () => {
               if (count >= 3) {
+                // 3回リプレイ後、左上が消えた「看板5個残り」の状態でSTEP 2へ
                 wait(700, runStep2);
                 return;
               }
@@ -1469,6 +1604,7 @@
               if (h) {
                 h.ovalEl.classList.add('ring-focus');
                 h.boardEl.classList.add('sign-circle-focus');
+                // 看板を丸で囲んで見せてから叩く
                 wait(1050, () => {
                   const r = h.boardEl.getBoundingClientRect();
                   const cx = r.left + r.width / 2;
@@ -1495,6 +1631,7 @@
         });
       };
 
+      // STEP 2: 残った5個からしゅうちょう以外の4個を1個ずつ叩き、ライフが5→1になるのを1回表示
       const runStep2 = () => {
         tutorialStepBadge.textContent = 'STEP 2 / 5';
         setTutorialLivesDisplay(INITIAL_LIVES, false);
@@ -1506,6 +1643,7 @@
 
           const hitNextWrong = () => {
             if (step >= wrongOrder.length) {
+              // 1回表示後、しゅうちょうが1個（index 7）だけ残った状態でSTEP 3へ
               wait(600, runStep3);
               return;
             }
@@ -1534,6 +1672,7 @@
         });
       };
 
+      // STEP 3（元STEP 4）: 残ったしゅうちょう1個(index 7)で、揺れる→引っ込む→ライフ減 を3回リプレイ
       const runStep3 = () => {
         tutorialStepBadge.textContent = 'STEP 3 / 5';
         state.holes.forEach(h => resetHoleVisual(h));
@@ -1567,13 +1706,14 @@
         });
       };
 
+      // STEP 4（元STEP 3）: 看板が引っ込む前に揺れるのを、実際のゲームと同じ速さで実演
       const runStep4 = () => {
         tutorialStepBadge.textContent = 'STEP 4 / 5';
         state.holes.forEach(h => resetHoleVisual(h));
         setTutorialLivesDisplay(INITIAL_LIVES, false);
 
         typeTutorialText('看板は引っ込む前に揺れるよ\nそれまでに文字を見極めて', 55, () => {
-          const stayMs = BASE_STAY_DURATION;
+          const stayMs = BASE_STAY_DURATION; // 通常ゲームLv.1と同じ滞在時間
           const warnLead = 700;
           const dummies = [
             { idx: 8, word: 'しょうちょう' },
@@ -1594,12 +1734,12 @@
         });
       };
 
+      // STEP 5: 連続コンボで高得点（通常スピードで出し入れし、引っ込む1秒前に連続で叩く）
       const runStep5 = () => {
         tutorialStepBadge.textContent = 'STEP 5 / 5';
         state.holes.forEach(h => resetHoleVisual(h));
         setTutorialLivesDisplay(INITIAL_LIVES, false);
         scoreEl.textContent = '0';
-        comboEl.textContent = '0';
 
         typeTutorialText('連続コンボで高得点\nランキング入りを目指せ', 55, () => {
           const stayMs = BASE_STAY_DURATION;
@@ -1619,6 +1759,7 @@
 
           const runWave = () => {
             if (wave >= maxWaves) {
+              // 最後の1発を叩いて得点表示が終わってから、裏の説明文・看板をすべて消して中央に「もう一度見る」ボタンを表示
               wait(hitLeadMs + 1350, () => {
                 state.holes.forEach(h => resetHoleVisual(h));
                 applyVisibleSlots([], false);
@@ -1681,6 +1822,7 @@
         });
       };
 
+      // 最初に「遊び方」をゲーム画面中央に出してからチュートリアルを開始
       if (howToPlayOverlay && howToPlayTitle) {
         if (tutorialEndOverlay) tutorialEndOverlay.classList.add('hidden');
         howToPlayOverlay.classList.remove('hidden');
@@ -1696,6 +1838,7 @@
       }
     }
 
+    // オーディオ
     let audioCtx = null;
     let bgmTimer = null;
     let tutorialBgmTimer = null;
@@ -1721,6 +1864,7 @@
         if (!AudioCtx) return;
         if (!audioCtx) {
           audioCtx = new AudioCtx();
+          // 初回のみ無音バッファでiOS/Androidの自動再生ロックを解除
           const buffer = audioCtx.createBuffer(1, 1, 22050);
           const source = audioCtx.createBufferSource();
           source.buffer = buffer;
@@ -1757,6 +1901,7 @@
 
     function playHitSound() { playTone(210, 0.08, 'triangle', 0.24, 0); playTone(120, 0.1, 'sine', 0.2, 0.02); }
     function playTypingSound() {
+      // 柔らかく歯切れのいい、ウッドブロック／ポップクリック風の打鍵音
       const baseFreq = 520 + Math.random() * 140;
       playTone(baseFreq, 0.032, 'sine', 0.18, 0);
       playTone(baseFreq * 1.6, 0.015, 'triangle', 0.09, 0.004);
@@ -1777,33 +1922,61 @@
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.35, 'triangle', 0.2, i * 0.14));
     }
 
+    // 上段解放・下段解放の専用ファンファーレ音楽（演出4.2秒に合わせたロングバージョン）
     function playUnlockFanfare(isBottom = false) {
       if (state?.isMuted) return;
       initAudio();
       if (isBottom) {
+        // 下段解放（Lv.11）: 約4.0秒のグランドファンファーレ
         const seq = [
           [523.25, 0.00, 0.14], [659.25, 0.12, 0.14], [783.99, 0.24, 0.14],
-          [1046.5, 0.38, 0.28], [1318.51, 1.32, 0.42], [1567.98, 3.08, 0.90]
+          [1046.5, 0.38, 0.28], [987.77, 0.68, 0.14], [1046.5, 0.84, 0.22],
+          [1174.66, 1.12, 0.18], [1318.51, 1.32, 0.42],
+          [783.99, 1.85, 0.14], [1046.5, 1.98, 0.14], [1318.51, 2.11, 0.16], [1567.98, 2.26, 0.34],
+          [1396.91, 2.66, 0.16], [1318.51, 2.84, 0.18],
+          [1567.98, 3.08, 0.90], [1318.51, 3.08, 0.90], [1046.5, 3.08, 0.90]
         ];
         seq.forEach(([f, d, dur]) => playTone(f, dur, 'square', 0.12, d));
+        [
+          [130.81, 0.00, 0.35], [196.00, 0.38, 0.45],
+          [174.61, 1.12, 0.45], [196.00, 1.85, 0.55],
+          [130.81, 3.08, 0.95], [261.63, 3.08, 0.95]
+        ].forEach(([f, d, dur]) => playTone(f, dur, 'triangle', 0.24, d));
       } else {
+        // 上段解放（Lv.6）: 約3.9秒の華やかなロングファンファーレ
         const seq = [
           [440.00, 0.00, 0.16], [554.37, 0.14, 0.16], [659.25, 0.28, 0.18],
-          [880.00, 0.48, 0.42], [1108.73, 1.64, 0.46], [1318.51, 2.98, 0.90]
+          [880.00, 0.48, 0.42], [783.99, 0.92, 0.16], [880.00, 1.10, 0.28],
+          [987.77, 1.44, 0.18], [1108.73, 1.64, 0.46],
+          [659.25, 2.18, 0.14], [880.00, 2.32, 0.14], [1108.73, 2.46, 0.16], [1318.51, 2.62, 0.28],
+          [1318.51, 2.98, 0.90], [1108.73, 2.98, 0.90], [880.00, 2.98, 0.90]
         ];
         seq.forEach(([f, d, dur]) => playTone(f, dur, 'triangle', 0.22, d));
+        [
+          [220.00, 0.00, 0.40], [329.63, 0.48, 0.50],
+          [277.18, 1.44, 0.55], [220.00, 2.98, 0.95], [329.63, 2.98, 0.95]
+        ].forEach(([f, d, dur]) => playTone(f, dur, 'sine', 0.22, d));
       }
     }
 
+    // isPriority=true（10連続コンボなど）の時は話し終わるまで他の声をブロック
     function speak(text, pitch = 1.0, rate = 1.05, isPriority = false) {
       if (state?.isMuted || !text || !('speechSynthesis' in window)) return;
       if (isSpecialVoicePlaying && !isPriority) return;
       try {
+        const synth = window.speechSynthesis;
         if (!cachedJaVoice) loadJaVoice();
         clearTimeout(specialVoiceUnlockTimer);
-        if (window.speechSynthesis.speaking) {
-          window.speechSynthesis.cancel();
+
+        if (synth.paused) {
+          synth.resume();
         }
+
+        // 連打時だけ前の声を止める（setTimeoutで遅延させるとiOS/Androidでブロックされるため同期で呼ぶ）
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+        }
+
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'ja-JP';
         if (cachedJaVoice) u.voice = cachedJaVoice;
@@ -1812,6 +1985,7 @@
         u.pitch = Math.max(0.75, Math.min(1.45, pitch + jitterPitch));
         u.rate = Math.max(0.88, Math.min(1.32, rate + jitterRate));
         u.volume = 1.0;
+
         if (isPriority) {
           isSpecialVoicePlaying = true;
           const release = () => {
@@ -1822,13 +1996,14 @@
           u.onerror = release;
           specialVoiceUnlockTimer = setTimeout(release, Math.max(2200, text.length * 220));
         }
-        window.speechSynthesis.resume?.();
-        window.speechSynthesis.speak(u);
+
+        synth.speak(u);
       } catch (e) {
-        if (isPriority) isSpecialVoicePlaying = false;
+        isSpecialVoicePlaying = false;
       }
     }
 
+    // アップテンポなポップ＆チップチューン風BGM（メロディ＋ベース＋リズム）
     function startBgm() {
       stopBgm();
       if (state?.isMuted) return;
@@ -1836,11 +2011,19 @@
         523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33,
         523.25, 587.33, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25
       ];
+      const bass = [
+        130.81, 0, 130.81, 0, 174.61, 0, 174.61, 0,
+        196.0, 0, 196.0, 0, 130.81, 0, 196.0, 0
+      ];
       let step = 0;
       bgmTimer = setInterval(() => {
         if (!state?.isPlaying || state?.isMuted || state?.isPaused) return;
-        const m = melody[step % melody.length];
-        if (m) playTone(m, 0.14, 'triangle', 0.13, 0);
+        const idx = step % melody.length;
+        const m = melody[idx];
+        const b = bass[idx];
+        if (m) playTone(m, 0.14, 'triangle', 0.14, 0);
+        if (b) playTone(b, 0.16, 'sine', 0.16, 0);
+        if (idx % 2 === 1) playTone(1200, 0.035, 'square', 0.04, 0);
         step += 1;
       }, 175);
     }
@@ -1871,6 +2054,9 @@
       }
     }
 
+    // ==========================================
+    // 段解放オーバーレイ
+    // ==========================================
     function playRowUnlockOverlay(kind) {
       if (!rowUnlockOverlay || !rowUnlockTitle || !rowUnlockKicker || !rowUnlockBg) return;
       const isBottom = kind === 'bottom';
@@ -1884,6 +2070,7 @@
         : 'absolute inset-0 bg-gradient-to-b from-fuchsia-500/50 via-amber-400/55 to-sky-700/80 backdrop-blur-[2px]';
 
       rowUnlockOverlay.classList.remove('hidden', 'row-unlock-overlay', 'row-unlock-mega');
+      // 子要素（サンバースト・フラッシュ・タイトル）のアニメーションも毎回確実に再再生
       rowUnlockOverlay.querySelectorAll('.row-unlock-sunburst, .row-unlock-flash, .row-unlock-title').forEach(el => {
         el.style.animation = 'none';
         void el.offsetWidth;
@@ -1895,6 +2082,11 @@
       const centerX = window.innerWidth / 2;
       const centerY = window.innerHeight / 2;
       spawnConfetti(centerX, centerY, isBottom ? 56 : 52);
+      setTimeout(() => spawnConfetti(centerX - 110, centerY - 60, isBottom ? 30 : 28), 220);
+      setTimeout(() => spawnConfetti(centerX + 110, centerY - 60, isBottom ? 30 : 28), 380);
+      setTimeout(() => spawnConfetti(centerX, centerY + 80, isBottom ? 34 : 30), 620);
+      setTimeout(() => spawnConfetti(centerX - 80, centerY, isBottom ? 26 : 24), 860);
+      setTimeout(() => spawnConfetti(centerX + 80, centerY, isBottom ? 26 : 24), 1080);
 
       setTimeout(() => {
         rowUnlockOverlay.classList.add('hidden');
@@ -1905,6 +2097,7 @@
     function scheduleNextSpawn(delayMs = null) {
       clearTimeout(state.spawnTimer);
       if (!state.isPlaying || state.isPaused) return;
+      // ベース間隔は今のまま維持しつつ、最大数が増える(tierが上がる)に従って緩やかに短くする
       const tier = Math.floor((state.level - 1) / 5);
       const baseInterval = Math.max(280, 580 - (state.level - 1) * 9 - tier * 25);
       const wait = delayMs !== null ? delayMs : baseInterval * (0.9 + Math.random() * 0.2);
@@ -1915,17 +2108,18 @@
       }, wait);
     }
 
-    // Refinement 5: No duplicate playGameOverSound() call inside hideHole()
     function hideHole(hole, isMiss = false) {
       clearTimeout(hole.hideTimer);
       clearTimeout(hole.warnTimer);
       if (!hole.active) return;
 
+      // 揺れを止めて現在位置(up)で再描画させてから、ゆっくり下へ降ろす
       hole.boardEl.classList.remove('warning-shake');
       void hole.boardEl.offsetWidth;
       hole.boardEl.classList.remove('up');
       hole.boardEl.classList.add('down');
 
+      // ゆっくり下に消えている間（0.9秒）はタップで正誤判定できるよう active を維持
       setTimeout(() => {
         const wasTarget = hole.word === TARGET_WORD;
         const wasHit = hole.hit;
@@ -1938,6 +2132,7 @@
           showHoleErrorFeedback(hole, 'みのがし! -1', state.lives <= 0);
           updateUI();
           if (state.lives <= 0) {
+            playGameOverSound();
             endGame();
             return;
           }
@@ -1956,9 +2151,6 @@
       if (candidates.length === 0) return;
 
       const hole = candidates[Math.floor(Math.random() * candidates.length)];
-      // Refinement 3: Immediate cleanup in spawnOneMole()
-      clearHoleErrorVisual(hole);
-
       const hasTargetUp = state.holes.some(h => h.active && h.word === TARGET_WORD && !h.hit);
       const willReachMax = activeCount + 1 >= state.maxConcurrent;
       const isTarget = (!hasTargetUp && willReachMax)
@@ -2004,6 +2196,7 @@
         state.levelFound = 0;
         state.levelCombo = 0;
 
+        // レベルアップ演出（効果音＋左上ピル発光＋中央バナー）
         playLevelUpSound();
         if (playfieldLevelPill) {
           playfieldLevelPill.classList.remove('level-pill-pop');
@@ -2012,10 +2205,12 @@
         }
         const banner = document.createElement('div');
         banner.className = 'levelup-banner flex flex-col items-center';
-        banner.innerHTML = `<div class="bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 text-[#181a1d] font-black px-5 sm:px-6 py-2 rounded-full border-[3px] border-yellow-100 shadow-[0_5px_18px_rgba(245,158,11,0.85)] text-[clamp(1.25rem,5.8vw,1.8rem)] tracking-wide whitespace-nowrap leading-none">LEVEL UP! Lv.${state.level}</div>`;
+        banner.innerHTML = `<div class="bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 text-[#181a1d] font-black px-5 py-1.5 rounded-full border-2 border-yellow-100 shadow-[0_4px_14px_rgba(245,158,11,0.75)] text-lg sm:text-xl tracking-wide whitespace-nowrap leading-tight">LEVEL UP! Lv.${state.level}</div>`;
         if (levelUpSlot) {
           levelUpSlot.innerHTML = '';
           levelUpSlot.appendChild(banner);
+        } else {
+          (playfieldTopBar || playfieldEl).appendChild(banner);
         }
         setTimeout(() => banner.remove(), 1250);
 
@@ -2023,7 +2218,12 @@
         const prevMaxConcurrent = state.maxConcurrent;
         state.maxConcurrent = diff.maxConcurrent;
         state.stayDuration = diff.stayDuration;
-        const nextIndices = getActiveIndicesForLevel(state.level);
+        // Lv.6で上段解放（12ホール）、Lv.11で下段解放（全15ホール）
+        const nextIndices = state.level >= 11
+          ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+          : state.level >= 6
+            ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+            : getActiveIndicesForLevel(state.level);
         const isUnlockChange =
           nextIndices.length !== state.activeIndices.length ||
           nextIndices.some((idx, i) => idx !== state.activeIndices[i]);
@@ -2035,6 +2235,7 @@
 
           playRowUnlockOverlay(isBottomUnlock ? 'bottom' : 'top');
           applyVisibleSlots(nextIndices, true);
+          // 演出（4.2秒）が完全に消えてから次の文字を出し始め、解放穴の色も通常に戻す
           setTimeout(() => {
             if (!state.isPlaying) return;
             state.holes.forEach(h => h.slot.classList.remove('slot-unlock'));
@@ -2066,6 +2267,7 @@
         state.levelFound += 1;
         if (state.combo > state.maxCombo) state.maxCombo = state.combo;
 
+        // Lv.11以降は基礎点・コンボボーナスともに2倍
         const isHighTier = state.level >= 11;
         const basePoints = isHighTier ? 200 : 100;
         const comboStep = isHighTier ? 100 : 50;
@@ -2075,6 +2277,7 @@
         showHammer(clientX, clientY, false);
         playHitSound();
         playCorrectSound();
+        // 10コンボごとに特別な声で盛り上げる（話し終わるまで他の声をブロック）
         if (state.combo > 0 && state.combo % 10 === 0) {
           const specialMsg = pickNonRepeating(COMBO_SPECIAL_VOICES, 'combo')(state.combo);
           speak(specialMsg, 1.15, 1.08, true);
@@ -2093,7 +2296,9 @@
         );
         updateUI();
 
-        setTimeout(() => hideHole(hole, false), 220);
+        setTimeout(() => {
+          hideHole(hole, false);
+        }, 220);
         checkLevelUp();
       } else {
         state.combo = 0;
@@ -2112,7 +2317,9 @@
         if (state.lives <= 0) {
           endGame();
         } else {
-          setTimeout(() => hideHole(hole, false), 220);
+          setTimeout(() => {
+            hideHole(hole, false);
+          }, 220);
         }
       }
     }
@@ -2133,10 +2340,7 @@
       }
       lastSubmittedScore = false;
       if (clearSaveNameStatus) clearSaveNameStatus.classList.add('hidden');
-      if (clearSaveNameBtn) {
-        clearSaveNameBtn.disabled = false;
-        clearSaveNameBtn.textContent = '登録';
-      }
+      if (clearSaveNameBtn) clearSaveNameBtn.disabled = false;
       updateUI();
 
       clearFinalScoreEl.textContent = state.score.toLocaleString();
@@ -2160,17 +2364,15 @@
       }
       lastSubmittedScore = false;
       if (saveNameStatus) saveNameStatus.classList.add('hidden');
-      if (saveNameBtn) {
-        saveNameBtn.disabled = false;
-        saveNameBtn.textContent = '登録';
-      }
+      if (saveNameBtn) saveNameBtn.disabled = false;
       updateUI();
 
+      // ゲームオーバー音を即座に流して、原因（「ミス! -1」「みのがし! -1」）を見せながら数秒待つ
       playGameOverSound();
       setTimeout(() => {
         state.holes.forEach(h => {
           resetHoleVisual(h);
-          clearHoleErrorVisual(h);
+          h.slot.querySelectorAll('.hole-badge').forEach(b => b.remove());
         });
         finalScoreEl.textContent = state.score.toLocaleString();
         finalLevelEl.textContent = `Lv.${state.level}`;
@@ -2189,10 +2391,7 @@
       clearTutorialTimers();
       gameOverScreen.classList.add('hidden');
       gameClearScreen.classList.add('hidden');
-      state.holes.forEach(h => {
-        resetHoleVisual(h);
-        clearHoleErrorVisual(h);
-      });
+      state.holes.forEach(h => resetHoleVisual(h));
       startTutorial();
     }
 
@@ -2206,12 +2405,22 @@
     function startGame() {
       initAudio();
       tutorialAudioUnlocked = true;
+      isSpecialVoicePlaying = false;
+      clearTimeout(specialVoiceUnlockTimer);
+      if ('speechSynthesis' in window) {
+        try {
+          loadJaVoice();
+          window.speechSynthesis.resume?.();
+        } catch (e) {}
+      }
       clearTutorialTimers();
       stopTutorialBgm();
 
-      if (levelUpSlot) levelUpSlot.innerHTML = '';
       gameOverScreen.classList.add('hidden');
       gameClearScreen.classList.add('hidden');
+      tutorialTopBox.classList.add('hidden');
+      if (tutorialInlineBox) tutorialInlineBox.classList.add('hidden');
+      tutorialBottomBox.classList.add('hidden');
 
       state.isPlaying = true;
       state.isPaused = false;
@@ -2226,41 +2435,17 @@
       state.maxConcurrent = diff.maxConcurrent;
       state.stayDuration = diff.stayDuration;
 
-      state.holes.forEach(h => {
-        resetHoleVisual(h);
-        clearHoleErrorVisual(h);
-      });
+      state.holes.forEach(h => resetHoleVisual(h));
       applyVisibleSlots(getActiveIndicesForLevel(1), false);
       updatePlayfieldTint();
       updateUI();
 
       startBgm();
       scheduleNextSpawn(450);
+      speak('スタート！', 1.08, 1.08);
     }
 
-    async function handleSaveRanking(inputEl, btnEl, statusEl) {
-      if (lastSubmittedScore) return;
-      const name = savePlayerName(inputEl?.value || '');
-      btnEl.disabled = true;
-      btnEl.textContent = '送信中...';
-
-      const res = await submitLocalScore(state.score, state.level, name);
-
-      if (statusEl) {
-        statusEl.classList.remove('hidden');
-        if (res.ok) {
-          lastSubmittedScore = true;
-          statusEl.textContent = 'ランキングに登録しました！（ローカル保存）';
-          statusEl.className = 'text-[10px] text-emerald-400 font-bold mt-1';
-        } else {
-          btnEl.disabled = false;
-          statusEl.textContent = `登録エラー: ${res.error}`;
-          statusEl.className = 'text-[10px] text-rose-400 font-bold mt-1';
-        }
-      }
-      btnEl.textContent = '登録';
-    }
-
+    // イベント登録
     if (introEnterBtn && introSplash) {
       introEnterBtn.addEventListener('click', () => {
         initAudio();
@@ -2281,10 +2466,24 @@
     });
     retryBtn.addEventListener('click', startGame);
     clearRetryBtn?.addEventListener('click', startGame);
-
-    saveNameBtn?.addEventListener('click', () => handleSaveRanking(playerNameInput, saveNameBtn, saveNameStatus));
-    clearSaveNameBtn?.addEventListener('click', () => handleSaveRanking(clearPlayerNameInput, clearSaveNameBtn, clearSaveNameStatus));
-
+    saveNameBtn?.addEventListener('click', () => {
+      if (lastSubmittedScore) return;
+      const name = savePlayerName(playerNameInput?.value || '');
+      saveScoreToRanking(state.score, state.level, name);
+      window.submitOnlineScore?.(state.score, state.level, name);
+      lastSubmittedScore = true;
+      if (saveNameStatus) saveNameStatus.classList.remove('hidden');
+      saveNameBtn.disabled = true;
+    });
+    clearSaveNameBtn?.addEventListener('click', () => {
+      if (lastSubmittedScore) return;
+      const name = savePlayerName(clearPlayerNameInput?.value || '');
+      saveScoreToRanking(state.score, state.level, name);
+      window.submitOnlineScore?.(state.score, state.level, name);
+      lastSubmittedScore = true;
+      if (clearSaveNameStatus) clearSaveNameStatus.classList.remove('hidden');
+      clearSaveNameBtn.disabled = true;
+    });
     backToTitleBtn.addEventListener('click', returnToTitle);
     openRankingFromGameOverBtn.addEventListener('click', () => {
       returnToTitle();
@@ -2294,7 +2493,7 @@
         rankingToggleBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 60);
     });
-
+    // チュートリアル中に画面をタップしたときに音声・効果音をアンロック
     const unlockTutorialAudio = () => {
       tutorialAudioUnlocked = true;
       initAudio();
@@ -2326,6 +2525,7 @@
       }
     });
 
+    // 画面を消した・バックグラウンドに移った時に音・BGMとゲーム進行を完全に一時停止する
     function pauseAllAudioForBackground() {
       stopBgm();
       stopTutorialBgm();
@@ -2333,6 +2533,7 @@
       clearTutorialTimers();
       if (state.isPlaying) {
         state.isPaused = true;
+        // 画面オフ中に見逃し判定が進まないよう、各穴のタイマーを止める
         state.holes.forEach(h => {
           clearTimeout(h.hideTimer);
           clearTimeout(h.warnTimer);
@@ -2353,6 +2554,7 @@
       }
       if (state.isPlaying) {
         state.isPaused = false;
+        // 復帰時に今出ている文字の引っ込みタイマーを再設定して再開
         state.holes.forEach(h => {
           if (h.active && !h.hit) {
             clearTimeout(h.hideTimer);
@@ -2377,6 +2579,7 @@
 
     window.addEventListener('pagehide', pauseAllAudioForBackground);
 
+    // 初期化
     loadScores();
     buildGrid();
     applyVisibleSlots(getActiveIndicesForLevel(1), false);
