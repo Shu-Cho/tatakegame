@@ -862,6 +862,13 @@
         </div>
       </div>
 
+      <!-- ゲームスタート時：「ゲームスタート！」中央タイトルオーバーレイ -->
+      <div id="gameStartOverlay" class="hidden absolute inset-0 z-40 bg-[#181a1d]/75 backdrop-blur-[2px] flex items-center justify-center p-4 pointer-events-none">
+        <div id="gameStartTitle" class="howto-splash-text text-[clamp(1.9rem,8.8vw,3rem)] font-black leading-tight text-center">
+          ゲーム<br />スタート！
+        </div>
+      </div>
+
       <!-- チュートリアル終了時：「もう一度見る」ボタンオーバーレイ -->
       <div id="tutorialEndOverlay" class="hidden absolute inset-0 z-40 bg-[#181a1d] flex flex-col items-center justify-center gap-3 p-4">
         <button id="replayTutorialBtn" type="button" class="w-full max-w-[260px] bg-[#23262b] hover:bg-[#32363d] text-amber-300 border-2 border-amber-400 text-lg sm:text-xl font-black px-8 py-3.5 rounded-2xl shadow-2xl active:scale-95 transition">
@@ -1002,7 +1009,7 @@
           <span class="text-xl shrink-0">🏆</span>
           <h2 class="text-base sm:text-lg font-black text-white truncate">ハイスコアランキング</h2>
         </div>
-        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">ローカル／プレビュー</span>
+        <span id="rankingModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">接続中...</span>
       </div>
 
       <div class="flex-1 overflow-y-auto py-3">
@@ -1014,6 +1021,95 @@
       </button>
     </div>
   </div>
+
+  <!-- Supabase オンラインランキング連携 -->
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://ioqrypzuyjexkotmjuic.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_1i5IRN8yAEP-z5VEceoD4w_1ud_R_kv";
+    const TABLE_NAME = "syucho_rankings";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function fetchOnlineRankings() {
+      try {
+        const { data, error } = await supabase
+          .from(TABLE_NAME)
+          .select("*")
+          .order("score", { ascending: false })
+          .limit(10);
+
+        if (error) {
+          console.warn("Supabase ranking fetch error:", error.message || error);
+          window.setRankingMode?.("local");
+          return;
+        }
+        if (Array.isArray(data)) {
+          window.updateOnlineRankingList?.(
+            data.map((d) => ({
+              name: d.name || "ななし",
+              score: Number(d.score || 0),
+              level: Number(d.level || 1),
+              date: d.date || "",
+              maxCombo: d.max_combo ?? d.maxCombo ?? null,
+              avgSpeed: d.avg_speed ?? d.avgSpeed ?? null,
+              speedCount: d.speed_count ?? d.speedCount ?? null,
+              superSpeedCount: d.super_speed_count ?? d.superSpeedCount ?? null,
+              isMe: false
+            }))
+          );
+          window.setRankingMode?.("online");
+        }
+      } catch (e) {
+        console.warn("Supabase fetch skipped:", e.message || e);
+        window.setRankingMode?.("local");
+      }
+    }
+
+    window.fetchOnlineRankings = fetchOnlineRankings;
+
+    window.submitOnlineScore = async (score, level, name = "ななし", stats = {}) => {
+      if (score <= 0) return;
+      try {
+        const now = new Date();
+        const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+        const safeName = String(name || "").trim().slice(0, 10) || "ななし";
+        const basePayload = {
+          name: safeName,
+          score,
+          level,
+          date: dateStr
+        };
+        const fullPayload = {
+          ...basePayload,
+          max_combo: Number(stats.maxCombo || 0),
+          avg_speed: stats.avgSpeed || "-",
+          speed_count: Number(stats.speedCount || 0),
+          super_speed_count: Number(stats.superSpeedCount || 0)
+        };
+
+        let { error } = await supabase.from(TABLE_NAME).insert([fullPayload]);
+        // テーブルに拡張カラムが無い場合は基本項目のみで再登録
+        if (error) {
+          console.warn("Supabase full insert fallback:", error.message || error);
+          const retry = await supabase.from(TABLE_NAME).insert([basePayload]);
+          error = retry.error;
+        }
+        if (error) {
+          console.warn("Supabase submit error:", error.message || error);
+          window.setRankingMode?.("local");
+          return;
+        }
+        await fetchOnlineRankings();
+      } catch (e) {
+        console.warn("Supabase submit skipped:", e.message || e);
+        window.setRankingMode?.("local");
+      }
+    };
+
+    fetchOnlineRankings();
+  </script>
 
   <script>
     // ==========================================
@@ -1163,6 +1259,8 @@
     const tutorialText = document.getElementById('tutorialText');
     const howToPlayOverlay = document.getElementById('howToPlayOverlay');
     const howToPlayTitle = document.getElementById('howToPlayTitle');
+    const gameStartOverlay = document.getElementById('gameStartOverlay');
+    const gameStartTitle = document.getElementById('gameStartTitle');
     const tutorialEndOverlay = document.getElementById('tutorialEndOverlay');
     const replayTutorialBtn = document.getElementById('replayTutorialBtn');
     const tutorialEndStartBtn = document.getElementById('tutorialEndStartBtn');
@@ -1197,10 +1295,29 @@
     const rankingModal = document.getElementById('rankingModal');
     const rankingModalList = document.getElementById('rankingModalList');
     const closeRankingModalBtn = document.getElementById('closeRankingModalBtn');
+    const rankingModeBadge = document.getElementById('rankingModeBadge');
 
     // ==========================================
-    // ローカルランキング（localStorage）
+    // オンライン／ローカルランキング
     // ==========================================
+    let onlineRankingCache = null;
+
+    window.setRankingMode = (mode) => {
+      if (!rankingModeBadge) return;
+      if (mode === 'online') {
+        rankingModeBadge.textContent = 'オンライン';
+        rankingModeBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0';
+      } else {
+        rankingModeBadge.textContent = 'ローカル';
+        rankingModeBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-600/30 text-gray-300 border border-gray-500/40 shrink-0';
+      }
+    };
+
+    window.updateOnlineRankingList = (items) => {
+      onlineRankingCache = Array.isArray(items) ? items : null;
+      renderRanking();
+    };
+
     function getSavedPlayerName() {
       try {
         return (localStorage.getItem(STORAGE_NAME_KEY) || '').trim().slice(0, 10);
@@ -1269,13 +1386,22 @@
     }
 
     function renderRanking() {
-      const list = getLocalRanking();
+      const list = onlineRankingCache || getLocalRanking();
       let html = '';
       if (!list.length) {
         html = '<li class="text-gray-400 text-center py-4">まだ記録がありません</li>';
       } else {
         const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        html = list.slice(0, 10).map((item, i) => `
+        html = list.slice(0, 10).map((item, i) => {
+          const hasStats = item.maxCombo !== null && item.maxCombo !== undefined;
+          const statsRow = hasStats ? `
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 pl-7 text-[10px] font-bold">
+              <span class="text-amber-300">最大${item.maxCombo ?? 0}連続</span>
+              <span class="text-sky-300">平均${escapeHtml(item.avgSpeed || '-')}</span>
+              <span class="text-emerald-400">SPEED ${item.speedCount ?? 0}回</span>
+              <span class="text-cyan-300">SUPER ${item.superSpeedCount ?? 0}回</span>
+            </div>` : '';
+          return `
           <li class="flex flex-col gap-1 px-2.5 py-2 rounded-lg ${i === 0 ? 'bg-amber-500/15 border border-amber-500/40' : 'bg-[#181a1d] border border-[#32363d]'}">
             <div class="flex items-center justify-between gap-2 min-w-0">
               <div class="flex items-center gap-2 min-w-0">
@@ -1286,14 +1412,10 @@
               </div>
               <span class="text-[10px] text-gray-400 shrink-0">${item.date || ''}</span>
             </div>
-            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 pl-7 text-[10px] font-bold">
-              <span class="text-amber-300">最大${item.maxCombo ?? 0}連続</span>
-              <span class="text-sky-300">平均${escapeHtml(item.avgSpeed || '-')}</span>
-              <span class="text-emerald-400">SPEED ${item.speedCount ?? 0}回</span>
-              <span class="text-cyan-300">SUPER ${item.superSpeedCount ?? 0}回</span>
-            </div>
+            ${statsRow}
           </li>
-        `).join('');
+        `;
+        }).join('');
       }
       if (rankingModalList) rankingModalList.innerHTML = html;
     }
@@ -1305,6 +1427,7 @@
       gameOverScreen.classList.add('hidden');
       gameClearScreen.classList.add('hidden');
       renderRanking();
+      window.fetchOnlineRankings?.();
       if (rankingModal) rankingModal.classList.remove('hidden');
     }
 
@@ -1578,6 +1701,7 @@
       if (lifeArrowHint) lifeArrowHint.classList.add('hidden');
       if (livesPill) livesPill.classList.remove('lives-highlight');
       if (howToPlayOverlay) howToPlayOverlay.classList.add('hidden');
+      if (gameStartOverlay) gameStartOverlay.classList.add('hidden');
       if (tutorialEndOverlay) tutorialEndOverlay.classList.add('hidden');
     }
 
@@ -1612,10 +1736,15 @@
       if (state.isPlaying) return;
       playfieldEl.classList.add('tutorial-mode');
       tutorialTopBox.classList.remove('hidden');
-      if (tutorialInlineBox) tutorialInlineBox.classList.remove('hidden');
+      tutorialTopBox.style.display = '';
+      if (tutorialInlineBox) {
+        tutorialInlineBox.classList.remove('hidden');
+        tutorialInlineBox.style.display = '';
+      }
       if (tutorialText) tutorialText.innerHTML = '';
       if (tutorialStepBadge) tutorialStepBadge.textContent = 'STEP 1 / 6';
       tutorialBottomBox.classList.remove('hidden');
+      tutorialBottomBox.style.display = '';
       state.holes.forEach((h) => resetHoleVisual(h));
       applyVisibleSlots([6, 7, 8, 9, 10, 11], false);
 
@@ -2611,14 +2740,19 @@
       gameOverScreen.classList.add('hidden');
       gameClearScreen.classList.add('hidden');
       tutorialTopBox.classList.add('hidden');
-      if (tutorialInlineBox) tutorialInlineBox.classList.add('hidden');
+      tutorialTopBox.style.display = 'none';
+      if (tutorialInlineBox) {
+        tutorialInlineBox.classList.add('hidden');
+        tutorialInlineBox.style.display = 'none';
+      }
       if (tutorialText) tutorialText.innerHTML = '';
       if (howToPlayOverlay) howToPlayOverlay.classList.add('hidden');
       if (tutorialEndOverlay) tutorialEndOverlay.classList.add('hidden');
       tutorialBottomBox.classList.add('hidden');
+      tutorialBottomBox.style.display = 'none';
 
       state.isPlaying = true;
-      state.isPaused = false;
+      state.isPaused = true;
       state.score = 0;
       state.combo = 0;
       state.level = 1;
@@ -2642,95 +2776,28 @@
       updatePlayfieldTint();
       updateUI();
 
-      startBgm();
-      scheduleNextSpawn(450);
-      speak('スタート！', 1.08, 1.08);
-    }
-
-    // ==========================================
-    // イベント登録
-    // ==========================================
-    if (introEnterBtn && introSplash) {
-      introEnterBtn.addEventListener('click', () => {
-        initAudio();
-        playCorrectSound();
-        introSplash.classList.add('splash-hide');
-        setTimeout(() => {
-          introSplash.classList.add('hidden');
-          startTutorial();
-        }, 460);
-      });
-    }
-    startBtn.addEventListener('click', startGame);
-    tutorialRankingBtn?.addEventListener('click', openRankingModal);
-    tutorialEndStartBtn?.addEventListener('click', startGame);
-    tutorialEndRankingBtn?.addEventListener('click', openRankingModal);
-    closeRankingModalBtn?.addEventListener('click', returnToTitle);
-    replayTutorialBtn?.addEventListener('click', () => {
-      initAudio();
-      if (!state.isMuted) startTutorialBgm();
-      runTutorialLoop();
-    });
-    retryBtn.addEventListener('click', startGame);
-    clearRetryBtn?.addEventListener('click', startGame);
-
-    function handleSaveRanking(inputEl, statusEl, btnEl) {
-      if (lastSubmittedScore) return;
-      const name = savePlayerName(inputEl?.value || '');
-      const avgSpeed = state.correctHits > 0
-        ? `${(state.totalReactionMs / state.correctHits / 1000).toFixed(2)}秒`
-        : '-';
-      saveScoreToRanking(state.score, state.level, name, {
-        maxCombo: state.maxCombo,
-        avgSpeed,
-        speedCount: state.speedBonusCount,
-        superSpeedCount: state.superSpeedBonusCount
-      });
-      lastSubmittedScore = true;
-      if (statusEl) statusEl.classList.remove('hidden');
-      if (btnEl) btnEl.disabled = true;
-    }
-
-    saveNameBtn?.addEventListener('click', () => {
-      handleSaveRanking(playerNameInput, saveNameStatus, saveNameBtn);
-    });
-    clearSaveNameBtn?.addEventListener('click', () => {
-      handleSaveRanking(clearPlayerNameInput, clearSaveNameStatus, clearSaveNameBtn);
-    });
-    backToTitleBtn.addEventListener('click', returnToTitle);
-    openRankingFromGameOverBtn.addEventListener('click', openRankingModal);
-
-    const unlockTutorialAudio = () => {
-      tutorialAudioUnlocked = true;
-      initAudio();
-      if (!state.isPlaying && !state.isMuted) {
-        startTutorialBgm();
-      }
-    };
-    document.body.addEventListener('pointerdown', unlockTutorialAudio, { once: true });
-
-    muteBtn.addEventListener('click', () => {
-      state.isMuted = !state.isMuted;
-      if (state.isMuted) {
-        muteIcon.textContent = '🔇';
-        muteLabel.textContent = 'OFF';
-        muteBtn.className = 'h-8 px-2.5 rounded-full bg-gray-700/60 hover:bg-gray-700 border border-gray-500/60 flex items-center justify-center gap-1 text-gray-300 shrink-0 transition active:scale-95';
-        stopBgm();
-        stopTutorialBgm();
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      } else {
-        muteIcon.textContent = '🔊';
-        muteLabel.textContent = 'ON';
-        muteBtn.className = 'h-8 px-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 flex items-center justify-center gap-1 text-emerald-300 shrink-0 transition active:scale-95';
-        initAudio();
-        if (state.isPlaying) {
+      // ゲーム画面中央に「ゲームスタート！」を大きく出して声も出し、その後にゲーム開始
+      speak('ゲームスタート！', 1.1, 1.05, true);
+      if (gameStartOverlay && gameStartTitle) {
+        gameStartOverlay.classList.remove('hidden');
+        gameStartTitle.style.animation = 'none';
+        void gameStartTitle.offsetWidth;
+        gameStartTitle.style.animation = '';
+        scheduleTrackedTimeout(() => {
+          gameStartOverlay.classList.add('hidden');
+          if (!state.isPlaying) return;
+          state.isPaused = false;
           startBgm();
-        } else if (tutorialAudioUnlocked) {
-          startTutorialBgm();
-        }
+          scheduleNextSpawn(250);
+        }, 1450);
+      } else {
+        state.isPaused = false;
+        startBgm();
+        scheduleNextSpawn(450);
       }
-    });
+    }
 
+    // 画面を消した・バックグラウンドに移った時に音・BGMとゲーム進行を一時停止する
     function pauseAllAudioForBackground() {
       stopBgm();
       stopTutorialBgm();
@@ -2738,13 +2805,16 @@
       clearTutorialTimers();
       if (state.isPlaying) {
         state.isPaused = true;
+        // 画面オフ中に見逃し判定や引っ込み処理が進まないよう、各穴のタイマーをすべて止める
         state.holes.forEach((h) => {
           clearTimeout(h.hideTimer);
           clearTimeout(h.warnTimer);
           clearTimeout(h.downTimer);
         });
       }
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       if (audioCtx && audioCtx.state === 'running') {
         audioCtx.suspend().catch(() => {});
       }
@@ -2776,6 +2846,90 @@
       else resumeAudioFromBackground();
     });
     window.addEventListener('pagehide', pauseAllAudioForBackground);
+
+    // 名前登録の共通処理
+    function handleSaveRanking(inputEl, statusEl, btnEl) {
+      if (lastSubmittedScore) return;
+      const name = savePlayerName(inputEl?.value || '');
+      const avgSpeed = state.correctHits > 0
+        ? `${(state.totalReactionMs / state.correctHits / 1000).toFixed(2)}秒`
+        : '-';
+      const stats = {
+        maxCombo: state.maxCombo,
+        avgSpeed,
+        speedCount: state.speedBonusCount,
+        superSpeedCount: state.superSpeedBonusCount
+      };
+      saveScoreToRanking(state.score, state.level, name, stats);
+      window.submitOnlineScore?.(state.score, state.level, name, stats);
+      lastSubmittedScore = true;
+      if (statusEl) statusEl.classList.remove('hidden');
+      if (btnEl) btnEl.disabled = true;
+    }
+
+    // イベント登録
+    if (introEnterBtn && introSplash) {
+      introEnterBtn.addEventListener('click', () => {
+        initAudio();
+        playCorrectSound();
+        introSplash.classList.add('splash-hide');
+        setTimeout(() => {
+          introSplash.classList.add('hidden');
+          startTutorial();
+        }, 460);
+      });
+    }
+    startBtn?.addEventListener('click', startGame);
+    tutorialEndStartBtn?.addEventListener('click', startGame);
+    replayTutorialBtn?.addEventListener('click', () => {
+      initAudio();
+      if (!state.isMuted) startTutorialBgm();
+      runTutorialLoop();
+    });
+    tutorialRankingBtn?.addEventListener('click', openRankingModal);
+    tutorialEndRankingBtn?.addEventListener('click', openRankingModal);
+    openRankingFromGameOverBtn?.addEventListener('click', openRankingModal);
+    closeRankingModalBtn?.addEventListener('click', () => {
+      if (rankingModal) rankingModal.classList.add('hidden');
+      returnToTitle();
+    });
+    retryBtn?.addEventListener('click', startGame);
+    clearRetryBtn?.addEventListener('click', startGame);
+    backToTitleBtn?.addEventListener('click', returnToTitle);
+    saveNameBtn?.addEventListener('click', () => handleSaveRanking(playerNameInput, saveNameStatus, saveNameBtn));
+    clearSaveNameBtn?.addEventListener('click', () => handleSaveRanking(clearPlayerNameInput, clearSaveNameStatus, clearSaveNameBtn));
+
+    // チュートリアル中に画面をタップしたときに音声・効果音をアンロック
+    const unlockTutorialAudio = () => {
+      tutorialAudioUnlocked = true;
+      initAudio();
+      if (!state.isPlaying && !state.isMuted) {
+        startTutorialBgm();
+      }
+    };
+    document.body.addEventListener('pointerdown', unlockTutorialAudio, { once: true });
+
+    muteBtn?.addEventListener('click', () => {
+      state.isMuted = !state.isMuted;
+      if (state.isMuted) {
+        muteIcon.textContent = '🔇';
+        muteLabel.textContent = 'OFF';
+        muteBtn.className = 'h-8 px-2.5 rounded-full bg-gray-700/60 hover:bg-gray-700 border border-gray-500/60 flex items-center justify-center gap-1 text-gray-300 shrink-0 transition active:scale-95';
+        stopBgm();
+        stopTutorialBgm();
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } else {
+        muteIcon.textContent = '🔊';
+        muteLabel.textContent = 'ON';
+        muteBtn.className = 'h-8 px-2.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 flex items-center justify-center gap-1 text-emerald-300 shrink-0 transition active:scale-95';
+        initAudio();
+        if (state.isPlaying) {
+          startBgm();
+        } else if (tutorialAudioUnlocked) {
+          startTutorialBgm();
+        }
+      }
+    });
 
     // 初期化
     try {
