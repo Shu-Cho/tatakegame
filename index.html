@@ -1164,10 +1164,17 @@
     }
 
     function getStayDuration(lvl) {
-      const tier = Math.floor((lvl - 1) / 5);
-      const stepInTier = (lvl - 1) % 5;
-      const bonus = (lvl >= 11 && lvl <= 20) ? 800 : 0;
-      return Math.max(1600, BASE_STAY_DURATION + tier * 1000 - stepInTier * 180 + bonus);
+      if (lvl <= 10) {
+        const tier = Math.floor((lvl - 1) / 5);
+        const stepInTier = (lvl - 1) % 5;
+        return Math.max(1600, BASE_STAY_DURATION + tier * 1000 - stepInTier * 180);
+      }
+      // 全穴解放後（Lv.11〜）：出現数が増える節目に少しだけ余裕を持たせつつ、全体としては難しくなるように調整
+      const step = (lvl - 11) % 5;
+      if (lvl <= 15) return 6200 - step * 180; // 同時6個: 6.2秒 → 5.5秒
+      if (lvl <= 20) return 5800 - step * 180; // 同時8個: 5.8秒 → 5.1秒
+      if (lvl <= 25) return 5500 - step * 180; // 同時12個: 5.5秒 → 4.8秒
+      return 5200 - step * 180;                // 同時15個: 5.2秒 → 4.5秒
     }
 
     function getDifficultyForLevel(lvl) {
@@ -2587,7 +2594,10 @@
         const isSpeedBonus = hole.stayMs > 0 && elapsed < hole.stayMs * 0.5;
         const baseSpeedBonus = isHighTier ? 100 : 50;
         const speedBonus = isSuperSpeed ? baseSpeedBonus * 2 : (isSpeedBonus ? baseSpeedBonus : 0);
-        const gain = basePoints + Math.min(state.combo - 1, 10) * comboStep + speedBonus;
+        // 10コンボごとの上限なしコンボボーナス（10=+500, 20=+1000, 30=+1500...）
+        const isComboMilestone = state.combo > 0 && state.combo % 10 === 0;
+        const comboMilestoneBonus = isComboMilestone ? (state.combo / 10) * 500 : 0;
+        const gain = basePoints + Math.min(state.combo - 1, 10) * comboStep + speedBonus + comboMilestoneBonus;
         state.score += gain;
         if (Number.isFinite(elapsed)) {
           state.totalReactionMs += elapsed;
@@ -2609,7 +2619,7 @@
           speak(pickNonRepeating(CORRECT_VOICES, 'correct'), 1.06, 1.1);
         }
         hole.boardEl.classList.add('hit-correct');
-        spawnConfetti(clientX, clientY, isSuperSpeed ? 28 : (isSpeedBonus ? 20 : 12));
+        spawnConfetti(clientX, clientY, isComboMilestone ? 34 : (isSuperSpeed ? 28 : (isSpeedBonus ? 20 : 12)));
         const popStyle = getScorePopupStyle(state.combo);
         const popupText = popStyle.isMax
           ? `+${gain}\n<span class="text-[0.65em] tracking-wider">MAX!</span>`
@@ -2621,6 +2631,9 @@
           popStyle.colorClass,
           popStyle.fontSize
         );
+        if (isComboMilestone) {
+          showBonusPopup(clientX, clientY - (isSuperSpeed || isSpeedBonus ? 26 : 0), `${state.combo} COMBO BONUS! +${comboMilestoneBonus.toLocaleString()}`, 'bg-gradient-to-r from-amber-500 to-fuchsia-600 text-white border-yellow-200');
+        }
         if (isSuperSpeed) {
           showBonusPopup(clientX, clientY, `SUPER SPEED! +${speedBonus}`, 'bg-sky-600 text-white border-yellow-200');
         } else if (isSpeedBonus) {
