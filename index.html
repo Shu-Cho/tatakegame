@@ -2298,13 +2298,18 @@
           [659.25, 2.18, 0.14], [880.00, 2.32, 0.14], [1108.73, 2.46, 0.16], [1318.51, 2.62, 0.28],
           [1318.51, 2.98, 0.90], [1108.73, 2.98, 0.90], [880.00, 2.98, 0.90]
         ];
-        seq.forEach(([f, d, dur]) => playTone(f, dur, 'triangle', 0.22, d));
+        seq.forEach(([f, d, dur]) => playTone(f, dur, 'square', 0.12, d));
         [
-          [220.00, 0.00, 0.40], [329.63, 0.48, 0.50],
-          [277.18, 1.44, 0.55], [220.00, 2.98, 0.95], [329.63, 2.98, 0.95]
-        ].forEach(([f, d, dur]) => playTone(f, dur, 'sine', 0.22, d));
+          [110.00, 0.00, 0.35], [164.81, 0.48, 0.45],
+          [146.83, 1.44, 0.45], [164.81, 2.18, 0.55],
+          [110.00, 2.98, 0.95], [220.00, 2.98, 0.95]
+        ].forEach(([f, d, dur]) => playTone(f, dur, 'triangle', 0.24, d));
       }
     }
+
+    const isAppleVoiceDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroidVoiceDevice = /Android/i.test(navigator.userAgent || '');
 
     function speak(text, pitch = 1.0, rate = 2.0, isPriority = false) {
       if (state?.isMuted || !text || !('speechSynthesis' in window)) return;
@@ -2322,7 +2327,15 @@
         const jitterPitch = (Math.random() - 0.5) * 0.24;
         const jitterRate = (Math.random() - 0.5) * 0.16;
         u.pitch = Math.max(0.75, Math.min(1.45, pitch + jitterPitch));
-        u.rate = Math.max(1.85, Math.min(2.15, rate + jitterRate));
+        if (isAppleVoiceDevice) {
+          const iosBaseRate = Math.min(rate, 1.35);
+          u.rate = Math.max(1.22, Math.min(1.48, iosBaseRate + jitterRate * 0.6));
+        } else if (isAndroidVoiceDevice) {
+          const androidBaseRate = Math.min(rate, 1.8);
+          u.rate = Math.max(1.68, Math.min(1.92, androidBaseRate + jitterRate * 0.7));
+        } else {
+          u.rate = Math.max(1.85, Math.min(2.15, rate + jitterRate));
+        }
         u.volume = 1.0;
 
         if (isPriority) {
