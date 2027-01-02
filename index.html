@@ -1037,7 +1037,6 @@
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-    // ★ここに Firebase コンソールで取得した firebaseConfig を貼り付けてください★
     const firebaseConfig = {
       apiKey: "AIzaSyC9VTMSc0eyBlJU0u5YY0_qjC6DMHfGOoI",
       authDomain: "tatake-e31b9.firebaseapp.com",
@@ -1049,17 +1048,12 @@
     };
 
     const COLLECTION_NAME = "syucho_rankings";
-    const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_");
-
     let db = null;
-    if (isConfigured) {
-      try {
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-      } catch (e) {
-        console.warn("Firebase init error:", e.message || e);
-        window.setRankingMode?.("local", e.message || "Firebase init error");
-      }
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+    } catch (e) {
+      console.warn("Firebase init error:", e.message || e);
     }
 
     async function fetchOnlineRankings() {
@@ -1187,24 +1181,41 @@
       'いいかんじ！', 'さすが！はやいね！', 'みのがさなかったね！', 'かんぺき！',
       '目がいいね！', 'どんどんいこう！', 'おみごと！', 'キレッキレ！',
       'しゅうちょうハンター！', 'そのスピード！', 'いいねいいね！', 'さいこう！',
-      'ナイスショット！', 'すばらしい！', 'つぎもいこう！'
+      'ナイスショット！', 'すばらしい！', 'つぎもいこう！',
+      'バッチグゥー！', 'おおっ、うまい！', 'しゅうちょうゲット！', 'てきかくだね！',
+      'ノッてきたね！', 'すごいぞ！', 'ピッタンコ！', 'よくみたね！',
+      'かっこいい！', 'ナイスヒット！', 'その目、本物だね！', 'かんどうした！',
+      'てんさい！', 'おっ、やるじゃん！', 'むてきだね！', 'ズバリせいかい！',
+      'しゅうちょうマスター！', 'いいリズム！', 'バッチリきまった！', 'お見通しだね！',
+      'ハナマル！', 'さいきょうのしゅうちゅうりょく！'
     ];
     const WRONG_VOICES = [
       'それはしゅうちょうじゃないよ！', 'ざんねん、ちがうよ！', 'よくみてね！',
       'ひっかかったね！', 'おしい！しゅうちょうじゃないよ！', 'あわてないでよくみて！',
       'にせものだよ！', 'だまされたね！', 'つぎはみわけよう！', 'おっと、ちがう字だ！',
-      'フェイクだよ！', 'おちついて！'
+      'フェイクだよ！', 'おちついて！',
+      'ぶぶー！ちがいます！', 'それはダミーだよ！', 'そっくりだけどちがうよ！',
+      'あーっ、おしい！', 'よくよんでみて！', 'しんこきゅうしよう！',
+      'にせしゅうちょうだ！', 'ひっかけに注意！', 'もうちょっとよくみて！',
+      'うわっ、それはちがう！', 'どんまい！つぎいこう！', 'ちがうの叩いちゃったね！'
     ];
     const MISS_VOICES = [
       'みのがした！', 'しゅうちょうがにげちゃった！', 'いまのがしゅうちょうだったのに！',
       'あーっ、にがした！', 'おしい！まにあわなかった！', 'つぎこそたたこう！',
-      'もうすこしはやかったら！', 'きをつけよう！'
+      'もうすこしはやかったら！', 'きをつけよう！',
+      'あわわ、にげられた！', 'バイバイしゅうちょう！', 'まぼろしだったか！',
+      'つぎはのがさないぞ！', 'はっ、いなくなっちゃった！', 'どんまい！つぎみつけよう！',
+      'ギリギリまにあわず！', 'みおとしちゃったね！'
     ];
     const COMBO_SPECIAL_VOICES = [
       (c) => `${c}れんぞくコンボ！すっごーい！`,
       (c) => `やったね！${c}コンボたっせい！`,
       (c) => `${c}れんぞく！てんさいかもしれない！`,
-      (c) => `すごすぎる！${c}コンボ！`
+      (c) => `すごすぎる！${c}コンボ！`,
+      (c) => `${c}れんぞく！だれもとめられない！`,
+      (c) => `でんせつの${c}コンボ！`,
+      (c) => `かみわざだ！${c}れんぞく！`,
+      (c) => `うわぁ！${c}コンボもつづいてるよ！`
     ];
 
     const lastVoiceIdx = {};
@@ -1645,27 +1656,38 @@
       setTimeout(() => hammer.remove(), 340);
     }
 
-    function showPopup(x, y, text, colorClass = 'text-amber-400', customFontSize = '') {
+    function showPopup(x, y, text, colorClass = 'text-amber-400', customFontSize = '', totalDurationMs = 820) {
       const el = document.createElement('div');
       el.className = `popup-fx text-lg sm:text-xl ${colorClass}`;
       el.style.left = `${x}px`;
       el.style.top = `${y - 16}px`;
       if (customFontSize) el.style.fontSize = customFontSize;
+      el.style.animationDuration = `${totalDurationMs}ms`;
       el.innerHTML = String(text).replace(/\n/g, '<br>');
       document.body.appendChild(el);
-      setTimeout(() => el.remove(), 1460);
+      setTimeout(() => el.remove(), totalDurationMs + 20);
     }
 
-    function showBonusPopup(x, y, text, colorClass = 'bg-emerald-600 text-white border-white') {
-      const el = document.createElement('div');
-      el.className = `popup-fx px-2.5 py-0.5 rounded-full border-2 shadow-md text-[11px] sm:text-xs font-black tracking-wide ${colorClass}`;
-      el.style.left = `${x}px`;
-      el.style.top = `${y - 48}px`;
-      el.style.webkitTextStroke = '0px';
-      el.style.textShadow = 'none';
-      el.innerHTML = text;
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 1460);
+    function showBonusPopup(x, y, text, colorClass = 'bg-emerald-600 text-white border-white', delayMs = 0, totalDurationMs = 820) {
+      const remainMs = Math.max(320, totalDurationMs - delayMs);
+      const render = () => {
+        const el = document.createElement('div');
+        el.className = `popup-fx px-2.5 py-0.5 rounded-full border-2 shadow-md text-[11px] sm:text-xs font-black tracking-wide ${colorClass}`;
+        el.style.left = `${x}px`;
+        el.style.top = `${y - 16}px`;
+        el.style.zIndex = '62';
+        el.style.webkitTextStroke = '0px';
+        el.style.textShadow = 'none';
+        el.style.animationDuration = `${remainMs}ms`;
+        el.innerHTML = text;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), remainMs + 20);
+      };
+      if (delayMs > 0) {
+        scheduleTrackedTimeout(render, delayMs);
+      } else {
+        render();
+      }
     }
 
     function getScorePopupStyle(comboCount) {
@@ -2284,7 +2306,7 @@
       }
     }
 
-    function speak(text, pitch = 1.0, rate = 1.05, isPriority = false) {
+    function speak(text, pitch = 1.0, rate = 2.0, isPriority = false) {
       if (state?.isMuted || !text || !('speechSynthesis' in window)) return;
       if (isSpecialVoicePlaying && !isPriority) return;
       try {
@@ -2298,9 +2320,9 @@
         u.lang = 'ja-JP';
         if (cachedJaVoice) u.voice = cachedJaVoice;
         const jitterPitch = (Math.random() - 0.5) * 0.24;
-        const jitterRate = (Math.random() - 0.5) * 0.14;
+        const jitterRate = (Math.random() - 0.5) * 0.16;
         u.pitch = Math.max(0.75, Math.min(1.45, pitch + jitterPitch));
-        u.rate = Math.max(0.88, Math.min(1.32, rate + jitterRate));
+        u.rate = Math.max(1.85, Math.min(2.15, rate + jitterRate));
         u.volume = 1.0;
 
         if (isPriority) {
@@ -2311,7 +2333,7 @@
           };
           u.onend = release;
           u.onerror = release;
-          specialVoiceUnlockTimer = setTimeout(release, Math.max(2200, text.length * 220));
+          specialVoiceUnlockTimer = setTimeout(release, Math.max(1800, text.length * 180));
         }
 
         synth.speak(u);
@@ -2446,7 +2468,7 @@
           state.levelCombo = 0;
           state.lives = Math.max(0, state.lives - 1);
           playMissSound();
-          speak(pickNonRepeating(MISS_VOICES, 'miss'), 0.96, 1.04);
+          speak(pickNonRepeating(MISS_VOICES, 'miss'), 0.96, 2.0);
           showHoleErrorFeedback(hole, 'みのがし! -1', state.lives <= 0);
           updateUI();
           if (state.lives <= 0) {
@@ -2614,9 +2636,9 @@
         playCorrectSound();
         if (state.combo > 0 && state.combo % 10 === 0) {
           const specialMsg = pickNonRepeating(COMBO_SPECIAL_VOICES, 'combo')(state.combo);
-          speak(specialMsg, 1.15, 1.08, true);
+          speak(specialMsg, 1.15, 2.0, true);
         } else {
-          speak(pickNonRepeating(CORRECT_VOICES, 'correct'), 1.06, 1.1);
+          speak(pickNonRepeating(CORRECT_VOICES, 'correct'), 1.06, 2.0);
         }
         hole.boardEl.classList.add('hit-correct');
         spawnConfetti(clientX, clientY, isComboMilestone ? 34 : (isSuperSpeed ? 28 : (isSpeedBonus ? 20 : 12)));
@@ -2624,20 +2646,29 @@
         const popupText = popStyle.isMax
           ? `+${gain}\n<span class="text-[0.65em] tracking-wider">MAX!</span>`
           : `+${gain}`;
+        // 次の看板が出る前にスッキリ消えるように短縮しつつ、同時消滅を維持
+        const hasSpeed = isSuperSpeed || isSpeedBonus;
+        const maxBonusDelayMs = (hasSpeed && isComboMilestone) ? 380 : ((hasSpeed || isComboMilestone) ? 180 : 0);
+        const totalPopupDurationMs = 760 + maxBonusDelayMs;
+
         showPopup(
           clientX,
           clientY,
           popupText,
           popStyle.colorClass,
-          popStyle.fontSize
+          popStyle.fontSize,
+          totalPopupDurationMs
         );
-        if (isComboMilestone) {
-          showBonusPopup(clientX, clientY - (isSuperSpeed || isSpeedBonus ? 26 : 0), `${state.combo} COMBO BONUS! +${comboMilestoneBonus.toLocaleString()}`, 'bg-gradient-to-r from-amber-500 to-fuchsia-600 text-white border-yellow-200');
-        }
+        let bonusDelayMs = 180;
         if (isSuperSpeed) {
-          showBonusPopup(clientX, clientY, `SUPER SPEED! +${speedBonus}`, 'bg-sky-600 text-white border-yellow-200');
+          showBonusPopup(clientX, clientY, `SUPER SPEED! +${speedBonus}`, 'bg-sky-600 text-white border-yellow-200', bonusDelayMs, totalPopupDurationMs);
+          bonusDelayMs += 200;
         } else if (isSpeedBonus) {
-          showBonusPopup(clientX, clientY, `SPEED! +${speedBonus}`, 'bg-emerald-600 text-white border-white');
+          showBonusPopup(clientX, clientY, `SPEED! +${speedBonus}`, 'bg-emerald-600 text-white border-white', bonusDelayMs, totalPopupDurationMs);
+          bonusDelayMs += 200;
+        }
+        if (isComboMilestone) {
+          showBonusPopup(clientX, clientY, `${state.combo} COMBO BONUS! +${comboMilestoneBonus.toLocaleString()}`, 'bg-gradient-to-r from-amber-500 to-fuchsia-600 text-white border-yellow-200', bonusDelayMs, totalPopupDurationMs);
         }
         updateUI();
 
@@ -2650,7 +2681,7 @@
 
         showHammer(clientX, clientY, true);
         playWrongSound();
-        speak(pickNonRepeating(WRONG_VOICES, 'wrong'), 0.94, 1.05);
+        speak(pickNonRepeating(WRONG_VOICES, 'wrong'), 0.94, 2.0);
         hole.boardEl.classList.add('hit-wrong');
         showHoleErrorFeedback(hole, 'ミス! -1', state.lives <= 0);
         triggerShake();
